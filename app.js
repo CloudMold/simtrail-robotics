@@ -38,6 +38,10 @@ const words = {
     live: '本次运行',
     file: '已导入回放',
     qlearn: 'Q-learning 策略',
+    tracked: 'Q-learning 跟踪候选',
+    regressionReport: '导航回归报告',
+    externalPlanner: '外部规划器',
+    externalHint: '正在回放外部规划器的实测记录。要运行新任务，请选择内置规划器。',
     qlearnDesc: '用奖励学习通往目标的路线',
     joints: '查看 12 个关节的实测角度',
     training: '训练网格内探测成功数（学习前 → 学习后）',
@@ -104,6 +108,10 @@ const words = {
     live: 'Local run',
     file: 'Imported replay',
     qlearn: 'Q-learning policy',
+    tracked: 'Q-learning tracking candidate',
+    regressionReport: 'Regression report',
+    externalPlanner: 'External planner',
+    externalHint: 'Viewing a recorded external planner. Select a built-in planner to run a new trial.',
     qlearnDesc: 'Learn a route from navigation rewards',
     joints: 'Inspect 12 measured joint angles',
     training: 'Successful probes on the training grid (before → after)',
@@ -160,6 +168,7 @@ try {
 } catch {}
 const tr = (key) => words[state.lang][key] || key;
 const knownGoal = (name) => ['blue', 'amber', 'home'].includes(name);
+const isExternal = (name) => typeof name === 'string' && /^external:[a-z0-9][a-z0-9.-]{0,62}$/.test(name);
 const number = (n) => Number.isFinite(n) && Math.abs(n) <= 1e8;
 const point = (p) => Array.isArray(p) && p.length === 2 && p.every(number);
 function validate(run) {
@@ -173,7 +182,7 @@ function validate(run) {
     !w ||
     !m ||
     !Object.hasOwn(robotNames, run.robot) ||
-    !['astar', 'direct', 'qlearn'].includes(run.planner) ||
+    (!['astar', 'direct', 'qlearn', 'qlearn-tracked'].includes(run.planner) && !isExternal(run.planner)) ||
     !Number.isInteger(run.seed) ||
     run.seed < 0 ||
     run.seed > 9999 ||
@@ -281,9 +290,20 @@ function updatePanel() {
   $('prompt').readOnly = !online;
   $('seed').readOnly = !online;
   $('robot').disabled = $('planner').disabled = state.busy;
-  $('run').disabled = state.busy || state.mode === 'checking' || (online && !available);
+  const importedCandidate = state.source === 'file' && state.run?.planner === 'qlearn-tracked';
+  $('tracked-planner').hidden = !online && !importedCandidate;
+  $('tracked-planner').disabled = !online;
+  const external = isExternal($('planner').value);
+  const importedOption = $('external-planner');
+  if (importedOption) {
+    const revision = state.run?.planner_source?.revision;
+    importedOption.textContent = tr('externalPlanner') + ' · ' + importedOption.value.slice(9)
+      + (typeof revision === 'string' ? ' · ' + revision : '');
+  }
+  $('run').disabled = state.busy || state.mode === 'checking' || (online && !available)
+    || (!online && $('planner').value === 'qlearn-tracked') || external;
   $('run').textContent = tr(state.busy ? 'working' : online ? 'run' : 'loadExample');
-  $('hint').textContent = tr(online ? (available ? 'localHint' : 'go2Missing') : 'offlineHint');
+  $('hint').textContent = tr(external ? 'externalHint' : online ? (available ? 'localHint' : 'go2Missing') : 'offlineHint');
   const run = state.run;
   $('stage-name').textContent = run ? titleFor(run) : tr('noTrace');
   $('source').textContent = run ? tr(state.source) : '—';
@@ -411,6 +431,14 @@ function install(run, source, originalJson) {
     $('joint-grid').append(cell);
   }
   $('robot').value = run.robot;
+  $('external-planner')?.remove();
+  if (isExternal(run.planner)) {
+    const option = document.createElement('option');
+    option.id = 'external-planner';
+    option.value = run.planner;
+    option.disabled = true;
+    $('planner').append(option);
+  }
   $('planner').value = run.planner;
   $('seed').value = run.seed;
   if (source !== 'live') {
@@ -470,6 +498,7 @@ $('config').addEventListener('submit', async (ev) => {
   ev.preventDefault();
   message();
   if (state.busy) return;
+  if (isExternal($('planner').value)) return;
   if (state.mode !== 'online') {
     await example($('planner').value);
     return;
@@ -512,6 +541,7 @@ document
   .forEach((b) => b.addEventListener('click', () => example(b.dataset.example)));
 $('lang').addEventListener('click', () => setLang(state.lang === 'zh' ? 'en' : 'zh'));
 $('robot').addEventListener('change', updatePanel);
+$('planner').addEventListener('change', updatePanel);
 $('play').addEventListener('click', play);
 $('camera').addEventListener('click', (e) => {
   const b = e.currentTarget;
