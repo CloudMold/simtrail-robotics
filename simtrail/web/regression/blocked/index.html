@@ -1,0 +1,908 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <title>SimTrail · Navigation regression report</title>
+    <style>
+      :root {
+        font:
+          16px/1.5 system-ui,
+          -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          sans-serif;
+        color: #1b302f;
+        background: #f5f5ef;
+        --border: #cdd4cc;
+        --card: #fffefa;
+        --base: #a74713;
+        --cand: #07615f;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+      }
+      header {
+        border-bottom: 1px solid var(--border);
+        background: var(--card);
+      }
+      header > div,
+      main {
+        max-width: 1180px;
+        margin: auto;
+        padding: 12px clamp(14px, 4vw, 52px);
+      }
+      header > div {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .brand {
+        font-size: 21px;
+        font-weight: 750;
+        letter-spacing: -0.04em;
+      }
+      .brand i {
+        font:
+          700 16px/26px ui-monospace,
+          monospace;
+        display: inline-block;
+        width: 26px;
+        text-align: center;
+        color: white;
+        background: #12615b;
+        border-radius: 6px;
+        margin-right: 8px;
+      }
+      main {
+        padding-top: 24px;
+        padding-bottom: 38px;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(25px, 4vw, 38px);
+        line-height: 1.15;
+        letter-spacing: -0.035em;
+      }
+      h2 {
+        font-size: 19px;
+      }
+      h3 {
+        font-size: 16px;
+      }
+      .top,
+      .tools,
+      .maphead,
+      .links {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .top p,
+      .small,
+      .muted {
+        color: #4e625f;
+      }
+      .top p,
+      .small {
+        font-size: 13px;
+      }
+      .top p {
+        margin-top: 5px;
+      }
+      button,
+      select {
+        font: inherit;
+        font-size: 14px;
+        color: inherit;
+        border: 1px solid var(--border);
+        background: var(--card);
+        border-radius: 6px;
+        padding: 6px 10px;
+        max-width: 100%;
+      }
+      button {
+        cursor: pointer;
+      }
+      button:focus-visible,
+      select:focus-visible,
+      a:focus-visible,
+      input:focus-visible {
+        outline: 3px solid #157f79;
+        outline-offset: 2px;
+      }
+      button:disabled {
+        cursor: default;
+        color: #64736f;
+      }
+      a {
+        color: #075e58;
+        text-underline-offset: 3px;
+      }
+      input {
+        accent-color: var(--cand);
+      }
+      #gate {
+        font-size: 15px;
+        font-weight: 650;
+        padding: 7px 12px;
+        background: #dfefe6;
+        color: #1e6745;
+        border-radius: 6px;
+      }
+      #gate.fail {
+        background: #fae5df;
+        color: #9c2f22;
+      }
+      .counts {
+        display: grid;
+        gap: 1px;
+        grid-template-columns: repeat(4, 1fr);
+        background: var(--border);
+        border: 1px solid var(--border);
+        border-radius: 9px;
+        overflow: hidden;
+        margin: 22px 0 16px;
+      }
+      .counts div {
+        padding: 9px 14px;
+        background: var(--card);
+      }
+      .counts small {
+        display: block;
+        font-size: 12px;
+        color: #4e625f;
+      }
+      .counts strong {
+        font-size: 22px;
+        font-variant-numeric: tabular-nums;
+      }
+      .tools {
+        justify-content: flex-start;
+        margin-bottom: 14px;
+      }
+      .tools label {
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .tools select {
+        display: block;
+        margin-top: 3px;
+        min-width: min(145px, 100%);
+      }
+      #case-select {
+        width: min(320px, 100%);
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 9px;
+        min-width: 0;
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1.47fr) minmax(280px, 1fr);
+        gap: 14px;
+        align-items: start;
+      }
+      .maphead {
+        padding: 14px 16px 8px;
+      }
+      .maphead h2 {
+        overflow-wrap: anywhere;
+      }
+      .track {
+        padding: 0 12px;
+      }
+      .track svg {
+        display: block;
+        width: 100%;
+        height: clamp(270px, 39vw, 420px);
+      }
+      .legend {
+        display: flex;
+        gap: 6px 16px;
+        align-items: center;
+        flex-wrap: wrap;
+        padding: 0 15px 8px;
+        font-size: 13px;
+      }
+      .legend label {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .line {
+        display: inline-block;
+        width: 23px;
+        border-top: 3px solid var(--cand);
+      }
+      .line.base {
+        border-top: 3px dashed var(--base);
+      }
+      .clock {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        border-top: 1px solid var(--border);
+        padding: 10px 14px;
+      }
+      .clock input {
+        min-width: 40px;
+        flex: 1;
+      }
+      .clock output {
+        min-width: 53px;
+        font:
+          13px ui-monospace,
+          monospace;
+        text-align: right;
+      }
+      .results {
+        display: grid;
+        gap: 10px;
+      }
+      .side {
+        padding: 12px 15px;
+      }
+      .side h3 {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .side h3 span:last-child {
+        font-size: 13px;
+        color: #52645d;
+        overflow-wrap: anywhere;
+        font-weight: 500;
+      }
+      .side dl {
+        display: grid;
+        grid-template-columns: minmax(78px, 1fr) minmax(65px, 1.4fr);
+        gap: 3px 8px;
+        margin: 9px 0;
+        font-size: 13px;
+      }
+      .side dt {
+        color: #4d6259;
+      }
+      .side dd {
+        margin: 0;
+        overflow-wrap: anywhere;
+        font-variant-numeric: tabular-nums;
+      }
+      .side .links {
+        font-size: 13px;
+      }
+      .side button {
+        font-size: 12px;
+      }
+      .foot {
+        margin-top: 14px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px 15px;
+        font-size: 13px;
+      }
+      .foot a {
+        white-space: nowrap;
+      }
+      #case-status {
+        font-size: 13px;
+        background: #f0f0e9;
+        border-radius: 5px;
+        padding: 2px 8px;
+      }
+      #reasons {
+        margin: 8px 0 0;
+        padding: 0 15px 12px;
+        color: #4c544c;
+        font-size: 13px;
+        overflow-wrap: anywhere;
+      }
+      .limit {
+        font-size: 12px;
+        color: #54645d;
+        margin: 14px 0 0;
+      }
+      details {
+        margin-top: 15px;
+        font-size: 13px;
+        color: #51605d;
+      }
+      details p {
+        overflow-wrap: anywhere;
+      }
+      .empty {
+        margin: 20px 0;
+      }
+      .map-label {
+        font:
+          600 11px system-ui,
+          sans-serif;
+        paint-order: stroke;
+        stroke: #fffefa;
+        stroke-width: 3.5px;
+        stroke-linejoin: round;
+      }
+      .axis {
+        font:
+          10px ui-monospace,
+          monospace;
+        fill: #697975;
+      }
+      @media (max-width: 800px) {
+        .layout {
+          grid-template-columns: 1fr;
+        }
+        .results {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .tools label {
+          max-width: 100%;
+        }
+      }
+      @media (max-width: 520px) {
+        main {
+          padding-top: 17px;
+        }
+        .counts {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .results {
+          grid-template-columns: 1fr;
+        }
+        .clock {
+          gap: 4px;
+        }
+        .tools {
+          display: grid;
+          grid-template-columns: 1fr;
+        }
+        .tools select,
+        #case-select {
+          width: 100%;
+        }
+        .legend {
+          gap: 3px 8px;
+        }
+        .track svg {
+          height: 275px;
+        }
+        .top {
+          align-items: start;
+        }
+      }
+      [hidden] {
+        display: none !important;
+      }
+      @media print {
+        body {
+          background: white;
+        }
+        .tools,
+        header button,
+        .clock,
+        .side button,
+        .legend input {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <span class="brand"><i aria-hidden="true">S</i>SimTrail</span
+        ><button id="lang" type="button">English</button>
+      </div>
+    </header>
+    <main>
+      <section class="top">
+        <div>
+          <h1 data-i="title">导航回归报告</h1>
+          <p id="subtitle"></p>
+        </div>
+        <strong id="gate"></strong>
+      </section>
+      <div class="counts" id="counts" aria-live="polite"></div>
+      <div class="tools">
+        <label
+          ><span data-i="filter">筛选结果</span
+          ><select id="filter"></select
+        ></label>
+        <label
+          ><span data-i="case">实验用例</span
+          ><select id="case-select"></select
+        ></label>
+      </div>
+      <p class="empty" id="empty" data-i="empty" hidden>此筛选条件下没有用例。</p>
+      <div id="content">
+        <div class="layout">
+          <section class="card">
+            <div class="maphead">
+              <div>
+                <h2 id="case-title"></h2>
+                <p class="small" id="context"></p>
+              </div>
+              <span id="case-status"></span>
+            </div>
+            <div class="track"><svg id="plot" viewBox="0 0 480 350" role="img"></svg></div>
+            <div class="legend">
+              <label
+                ><input id="show-base" type="checkbox" checked /><i class="line base" aria-hidden="true"></i
+                ><span data-i="baseline">基线</span></label
+              >
+              <label
+                ><input id="show-cand" type="checkbox" checked /><i class="line" aria-hidden="true"></i
+                ><span data-i="candidate">候选</span></label
+              >
+              <label id="clearance-control"
+                ><input id="show-clearance" type="checkbox" /><span data-i="envelope"
+                  >基线规划边界</span
+                ></label
+              >
+            </div>
+            <div class="clock">
+              <label class="small" for="clock" data-i="clock">仿真时间</label
+              ><input id="clock" type="range" min="0" max="1" step="0.01" /><output
+                id="time"
+                for="clock"
+              ></output>
+            </div>
+            <p id="reasons" hidden></p>
+          </section>
+          <section class="results" id="sides" aria-live="polite"></section>
+        </div>
+        <p class="limit" id="geometry-note" data-i="note">
+          地图使用机体中心的实测位置。负余量表示中心越过保守规划边界；障碍接触次数单独统计。
+        </p>
+      </div>
+      <div class="foot">
+        <a href="report.json" download data-i="json">下载对照结果 JSON</a
+        ><span class="muted" data-i="offline">下载整个报告目录，可离线查看并保留回放文件。</span>
+      </div>
+      <details id="source-details">
+        <summary data-i="sources">捕获版本与判定设置</summary>
+        <div id="sources"></div>
+      </details>
+    </main>
+    <script id="comparison-data" type="application/json">
+      {"schema":"simtrail.regression/1","gate":"fail","counts":{"fixed":0,"regressed":1,"passed":0,"failed":0},"sources":{"baseline":{"dirty":null,"label":"v2","mode":"imported","revision":null},"candidate":{"dirty":null,"label":"v1","mode":"imported","revision":null}},"max_time_increase_pct":null,"cases":[{"id":"blue-delivery","robot":"rover","seed":7,"goals":["blue"],"status":"regressed","reasons":["Previously completed; candidate stopped with collision.","Fewer goals reached: 1 to 0.","Contacts increased: 0 to 1."],"baseline":{"planner":"external:warehouse-demo","version":"0.2.0","metrics":{"collisions":0,"distance_m":4.1037,"reached":["blue"],"reason":"completed","sim_seconds":11.96,"success":true},"fingerprint":"d4bd589acc7b9ff96d0ac23456cd22ecf2fb7f47a7eedd8474f30f46f044aeca","record":"baseline/blue-delivery.json","diagnosis":{"kind":"completed","recorded_detail":null,"terminal":{"t":11.96,"x":1.3922,"y":-1.23055,"yaw":-0.61536,"target":"blue"},"last_route":{"t":9.0,"target":"blue","waypoints":[[1.52,-1.32]]},"goals":{"requested":["blue"],"reached":["blue"]},"probes":null,"clearance":null,"observations":["Reached 1/1 requested stops. Recorded 0 barrier contact event(s)."],"fingerprint":"d4bd589acc7b9ff96d0ac23456cd22ecf2fb7f47a7eedd8474f30f46f044aeca"},"planner_source":{"id":"warehouse-demo","kind":"python-callback","revision":"v2"},"trace":[[0.0,-1.51,-1.35],[0.1,-1.51,-1.35],[0.2,-1.51,-1.35],[0.3,-1.51,-1.35],[0.4,-1.51,-1.35],[0.5,-1.51,-1.35],[0.6,-1.51,-1.35],[0.7,-1.51,-1.35],[0.8,-1.50969,-1.34959],[0.9,-1.50797,-1.34673],[1.0,-1.50435,-1.33874],[1.1,-1.49943,-1.32399],[1.2,-1.49414,-1.30269],[1.3,-1.48916,-1.2756],[1.4,-1.48486,-1.24377],[1.5,-1.48158,-1.2079],[1.6,-1.47919,-1.16601],[1.7,-1.47732,-1.1208],[1.8,-1.476,-1.0743],[1.9,-1.47511,-1.0271],[2.0,-1.47459,-0.97912],[2.1,-1.47419,-0.93056],[2.2,-1.47413,-0.88158],[2.3,-1.47419,-0.83209],[2.4,-1.47451,-0.7823],[2.5,-1.47494,-0.73231],[2.6,-1.47552,-0.68202],[2.7,-1.47612,-0.63164],[2.8,-1.47676,-0.58549],[2.9,-1.47748,-0.54619],[3.0,-1.47806,-0.51304],[3.1,-1.47846,-0.48592],[3.2,-1.47878,-0.46281],[3.3,-1.47904,-0.4432],[3.4,-1.47913,-0.42689],[3.5,-1.47918,-0.41307],[3.6,-1.47894,-0.40515],[3.7,-1.47899,-0.40491],[3.8,-1.47895,-0.40489],[3.9,-1.47889,-0.40466],[4.0,-1.47884,-0.40447],[4.1,-1.47877,-0.40434],[4.2,-1.47869,-0.40428],[4.3,-1.47833,-0.40394],[4.4,-1.47569,-0.40217],[4.5,-1.468,-0.39825],[4.6,-1.45391,-0.39286],[4.7,-1.43288,-0.38671],[4.8,-1.40556,-0.38066],[4.9,-1.37305,-0.37508],[5.0,-1.3363,-0.37009],[5.1,-1.29613,-0.3659],[5.2,-1.2536,-0.36231],[5.3,-1.20968,-0.35915],[5.4,-1.16417,-0.35668],[5.5,-1.11712,-0.35449],[5.6,-1.06919,-0.3528],[5.7,-1.02038,-0.3513],[5.8,-0.97105,-0.35008],[5.9,-0.92129,-0.34895],[6.0,-0.87129,-0.34791],[6.1,-0.82081,-0.34708],[6.2,-0.77016,-0.34616],[6.3,-0.71944,-0.34531],[6.4,-0.66873,-0.34454],[6.5,-0.61803,-0.34383],[6.6,-0.56709,-0.34308],[6.7,-0.51611,-0.34251],[6.8,-0.46506,-0.34193],[6.9,-0.41379,-0.34141],[7.0,-0.36266,-0.34093],[7.1,-0.31169,-0.34044],[7.2,-0.26057,-0.33993],[7.3,-0.20934,-0.33948],[7.4,-0.15842,-0.33878],[7.5,-0.11181,-0.33821],[7.6,-0.07293,-0.33769],[7.7,-0.04022,-0.33705],[7.8,-0.01299,-0.33664],[7.9,0.00993,-0.33618],[8.0,0.02937,-0.336],[8.1,0.04566,-0.33589],[8.2,0.05906,-0.33572],[8.3,0.06389,-0.33584],[8.4,0.07215,-0.33722],[8.5,0.08674,-0.34125],[8.6,0.10708,-0.34864],[8.7,0.13266,-0.35978],[8.8,0.16205,-0.37428],[8.9,0.19419,-0.39171],[9.0,0.22864,-0.41171],[9.1,0.26487,-0.43382],[9.2,0.30233,-0.4575],[9.3,0.34074,-0.48245],[9.4,0.3798,-0.50838],[9.5,0.41937,-0.53502],[9.6,0.45925,-0.56227],[9.7,0.49944,-0.59011],[9.8,0.54007,-0.61839],[9.9,0.58077,-0.64708],[10.0,0.62166,-0.67594],[10.1,0.66277,-0.70509],[10.2,0.70397,-0.73446],[10.3,0.7454,-0.76398],[10.4,0.78677,-0.79385],[10.5,0.82843,-0.82387],[10.6,0.87013,-0.85393],[10.7,0.9117,-0.88391],[10.8,0.95301,-0.91397],[10.9,0.99426,-0.94394],[11.0,1.03543,-0.97381],[11.1,1.07666,-1.00368],[11.2,1.11791,-1.0335],[11.3,1.15925,-1.06319],[11.4,1.20038,-1.09302],[11.5,1.24147,-1.12274],[11.6,1.28234,-1.15226],[11.7,1.32013,-1.1792],[11.8,1.35187,-1.20183],[11.9,1.3784,-1.22072],[11.96,1.3922,-1.23055]],"interventions":[]},"candidate":{"planner":"external:warehouse-demo","version":"0.2.0","metrics":{"collisions":1,"distance_m":0.6285,"reached":[],"reason":"collision","sim_seconds":1.3,"success":false},"fingerprint":"72ac334bb45e2e3523586a15efb5b609e080364c848bd05ae6f3aeb0042f3d73","record":"candidate/blue-delivery.json","diagnosis":{"kind":"contact","recorded_detail":null,"terminal":{"t":1.3,"x":-0.88153,"y":-1.34494,"yaw":0.00803,"target":"blue"},"last_route":{"t":0.0,"target":"blue","waypoints":[[1.52,-1.32]]},"goals":{"requested":["blue"],"reached":[]},"probes":null,"clearance":null,"observations":["Reached 0/1 requested stops. Recorded 1 barrier contact event(s)."],"fingerprint":"72ac334bb45e2e3523586a15efb5b609e080364c848bd05ae6f3aeb0042f3d73"},"planner_source":{"id":"warehouse-demo","kind":"python-callback","revision":"v1"},"trace":[[0.0,-1.51,-1.35],[0.1,-1.48733,-1.34973],[0.2,-1.43873,-1.34943],[0.3,-1.38822,-1.34921],[0.4,-1.3375,-1.34903],[0.5,-1.2869,-1.34873],[0.6,-1.2363,-1.34834],[0.7,-1.18555,-1.34799],[0.8,-1.13467,-1.3475],[0.9,-1.0837,-1.34704],[1.0,-1.03264,-1.34656],[1.1,-0.98141,-1.34606],[1.2,-0.93022,-1.34561],[1.3,-0.88153,-1.34494]],"interventions":[]},"world":{"bounds":[-2.2,-2.2,2.2,2.2],"landmarks":{"amber":[1.45,1.62],"blue":[1.52,-1.32],"home":[-1.51,-1.35]},"obstacles":[{"h":0.967,"w":0.543,"x":-0.507,"y":-1.189},{"h":0.296,"w":1.203,"x":0.846,"y":0.809}],"start":[-1.51,-1.35]}}]}
+    </script>
+    <script>
+      (() => {
+        'use strict';
+        const report = JSON.parse(document.getElementById('comparison-data').textContent);
+        const words = {
+          zh: {
+            title: '导航回归报告',
+            filter: '筛选结果',
+            case: '实验用例',
+            empty: '此筛选条件下没有用例。',
+            gatePass: '通过 · 无新增退步',
+            gateFail: '未通过 · 存在退步',
+            cases: '组配对实验',
+            fixed: '已修复',
+            regressed: '发生退步',
+            passed: '持续通过',
+            failed: '仍未通过',
+            all: '全部',
+            unchanged: '持续通过或失败',
+            baseline: '基线',
+            candidate: '候选',
+            envelope: '基线规划边界',
+            clock: '仿真时间',
+            note: '轨迹使用机体中心的实测位置。负余量表示中心越过保守规划边界，障碍接触次数单独统计。',
+            json: '下载对照结果 JSON',
+            offline: '下载整个报告目录，可离线查看并保留回放文件。',
+            sources: '捕获版本与判定设置',
+            seed: '地图种子',
+            goals: '站点',
+            blue: '蓝站',
+            amber: '黄站',
+            home: '起点',
+            path: '实测轨迹',
+            outcome: '结束原因',
+            completed: '任务完成',
+            collision: '障碍接触',
+            fell: '失去平衡',
+            no_path: '无可行路线',
+            policy_stalled: '策略停滞',
+            timeout: '超时',
+            reached: '已到达',
+            miss: '首个未到站',
+            time: '停止时间',
+            distance: '实测距离',
+            contacts: '障碍接触',
+            position: '停止位置',
+            margin: '终点规划余量',
+            probes: '训练后网格探测',
+            record: '下载回放 JSON',
+            jump: '定位停止时刻',
+            none: '无',
+            obstacle: '障碍',
+            boundary: '边界',
+            left: '左',
+            right: '右',
+            top: '上',
+            bottom: '下',
+            limit: '耗时增加阈值',
+            off: '未设置',
+            dirty: '含本地修改',
+            unknown: '未记录',
+            xaxis: 'X / m',
+            yaxis: 'Y / m',
+            transition: '越界采样区间',
+            reason: '判定依据',
+          },
+          en: {
+            title: 'Navigation regression report',
+            filter: 'Outcome filter',
+            case: 'Test case',
+            empty: 'No cases match this filter.',
+            gatePass: 'Pass · no new regressions',
+            gateFail: 'Fail · regressions detected',
+            cases: 'paired trials',
+            fixed: 'Fixed',
+            regressed: 'Regressed',
+            passed: 'Still passing',
+            failed: 'Still failing',
+            all: 'All cases',
+            unchanged: 'Still passing or failing',
+            baseline: 'Baseline',
+            candidate: 'Candidate',
+            envelope: 'Baseline planning envelope',
+            clock: 'Simulation time',
+            note: 'Paths show measured body centres. A negative margin crosses the conservative planning envelope. Obstacle contacts are counted independently.',
+            json: 'Download comparison JSON',
+            offline: 'Keep the entire report directory for offline replay downloads.',
+            sources: 'Capture revisions and gate settings',
+            seed: 'Seed',
+            goals: 'Mission',
+            blue: 'Blue',
+            amber: 'Amber',
+            home: 'Home',
+            path: 'Measured paths',
+            outcome: 'Stop reason',
+            completed: 'Completed',
+            collision: 'Obstacle contact',
+            fell: 'Fell',
+            no_path: 'No route',
+            policy_stalled: 'Policy stalled',
+            timeout: 'Timed out',
+            reached: 'Goals reached',
+            miss: 'First missed goal',
+            time: 'Terminal time',
+            distance: 'Distance',
+            contacts: 'Obstacle contacts',
+            position: 'Terminal position',
+            margin: 'Terminal proxy margin',
+            probes: 'Post-training grid probes',
+            record: 'Download replay JSON',
+            jump: 'Inspect terminal time',
+            none: 'None',
+            obstacle: 'obstacle',
+            boundary: 'boundary',
+            left: 'left',
+            right: 'right',
+            top: 'top',
+            bottom: 'bottom',
+            limit: 'Time increase limit',
+            off: 'Off',
+            dirty: 'local changes',
+            unknown: 'unrecorded',
+            xaxis: 'X / m',
+            yaxis: 'Y / m',
+            transition: 'Crossing sample interval',
+            reason: 'Gate evidence',
+          },
+        };
+        const $ = (id) => document.getElementById(id);
+        let lang = 'zh',
+          selected = null;
+        try {
+          if (localStorage.getItem('simtrail-language') === 'en') lang = 'en';
+        } catch {}
+        const tr = (k) => words[lang][k] ?? k;
+        const validNumber = Number.isFinite;
+        const number = (n, k = 2) => (validNumber(n) ? n.toFixed(k) : '—');
+        function element(tag, text, cls) {
+          const el = document.createElement(tag);
+          if (text !== undefined) el.textContent = text;
+          if (cls) el.className = cls;
+          return el;
+        }
+        function option(parent, value, label) {
+          const el = element('option', label);
+          el.value = value;
+          parent.append(el);
+        }
+        function metric(dl, key, value) {
+          dl.append(element('dt', tr(key)), element('dd', value));
+        }
+        function limiterText(value) {
+          if (!value) return '';
+          return value
+            .replace(/^obstacle\[(\d+)\]$/, (_, i) => tr('obstacle') + ' ' + (Number(i) + 1))
+            .replace(/^boundary:(.+)$/, (_, edge) => tr('boundary') + ' ' + tr(edge));
+        }
+        function sideCard(key, side, goals) {
+          const card = element('article', undefined, 'card side'),
+            h = element('h3');
+          const revision = side.planner_source?.revision;
+          h.append(
+            element('i', undefined, 'line' + (key === 'baseline' ? ' base' : '')),
+            element('span', tr(key)),
+            element('span', side.planner + (revision ? ' · ' + revision : ''))
+          );
+          const m = side.metrics,
+            d = side.diagnosis || {},
+            p = d.terminal || {},
+            c = d.clearance;
+          const dl = element('dl');
+          metric(dl, 'outcome', tr(m.reason));
+          metric(dl, 'reached', m.reached.length + ' / ' + goals.length);
+          if (!m.success && goals[m.reached.length]) metric(dl, 'miss', tr(goals[m.reached.length]));
+          metric(dl, 'time', number(m.sim_seconds) + ' s');
+          metric(dl, 'distance', number(m.distance_m) + ' m');
+          metric(dl, 'contacts', m.collisions);
+          if (validNumber(p.x) && validNumber(p.y))
+            metric(dl, 'position', '(' + number(p.x, 3) + ', ' + number(p.y, 3) + ') m');
+          if (c && validNumber(c.signed_proxy_margin_m))
+            metric(
+              dl,
+              'margin',
+              number(c.signed_proxy_margin_m * 1000, 2) + ' mm · ' + limiterText(c.limiter)
+            );
+          const v = c?.violation_window;
+          if (validNumber(v?.last_safe_sample_s) && validNumber(v?.first_outside_sample_s))
+            metric(
+              dl,
+              'transition',
+              number(v.last_safe_sample_s) + '–' + number(v.first_outside_sample_s) + ' s'
+            );
+          if (d.probes && validNumber(d.probes.total))
+            metric(dl, 'probes', d.probes.after + ' / ' + d.probes.total);
+          for (const intervention of side.interventions || []) {
+            if (!validNumber(intervention.t)) continue;
+            const window = number(intervention.t) + '–' + number(intervention.end_t) + ' s';
+            const outcome =
+              intervention.outcome === 'rejoined'
+                ? lang === 'zh'
+                  ? '已重新接入路线'
+                  : 'rejoined route'
+                : intervention.outcome;
+            metric(
+              dl,
+              lang === 'zh' ? '控制器干预' : 'Controller intervention',
+              window + (outcome ? ' · ' + outcome : '')
+            );
+          }
+          const links = element('div', undefined, 'links'),
+            a = element('a', tr('record')),
+            b = element('button', tr('jump'));
+          a.href = side.record;
+          a.download = '';
+          b.type = 'button';
+          b.onclick = () => {
+            $('clock').value = m.sim_seconds;
+            plot();
+          };
+          links.append(a, b);
+          card.append(h, dl, links);
+          return card;
+        }
+        const ns = 'http://www.w3.org/2000/svg';
+        function svg(tag, attrs, text) {
+          const e = document.createElementNS(ns, tag);
+          for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, String(v));
+          if (text !== undefined) e.textContent = text;
+          return e;
+        }
+        function plot() {
+          if (!selected) return;
+          const w = selected.world,
+            [x0, y0, x1, y1] = w.bounds,
+            sc = Math.min(414 / (x1 - x0), 289 / (y1 - y0));
+          const left = (480 - (x1 - x0) * sc) / 2,
+            bottom = (350 + (y1 - y0) * sc) / 2 - 4;
+          const X = (x) => left + (x - x0) * sc,
+            Y = (y) => bottom - (y - y0) * sc;
+          const el = $('plot');
+          el.replaceChildren();
+          el.setAttribute('aria-label', tr('path') + ' · ' + selected.id);
+          const rect = (x, y, width, height, style) =>
+            el.append(
+              svg('rect', { x: X(x), y: Y(y + height), width: width * sc, height: height * sc, ...style })
+            );
+          const text = (x, y, str, cls, attrs = {}) =>
+            el.append(svg('text', { x, y, class: cls, ...attrs }, str));
+          rect(x0, y0, x1 - x0, y1 - y0, { fill: '#edf1ea', stroke: '#a2ada4' });
+          const ticks = Math.max(1, Math.ceil(Math.max(x1 - x0, y1 - y0) / 8));
+          for (let x = Math.ceil(x0 / ticks) * ticks; x <= x1; x += ticks) {
+            el.append(svg('line', { x1: X(x), x2: X(x), y1: Y(y1), y2: Y(y0), stroke: '#d7dfd5' }));
+            text(X(x), Y(y0) + 15, x, 'axis', { 'text-anchor': 'middle' });
+          }
+          for (let y = Math.ceil(y0 / ticks) * ticks; y <= y1; y += ticks) {
+            el.append(svg('line', { x1: X(x0), x2: X(x1), y1: Y(y), y2: Y(y), stroke: '#d7dfd5' }));
+            text(X(x0) - 8, Y(y) + 3, y, 'axis', { 'text-anchor': 'end' });
+          }
+          text(X(x1) + 5, Y(y0) + 15, tr('xaxis'), 'axis');
+          text(X(x0) - 8, Y(y1) - 8, tr('yaxis'), 'axis', { 'text-anchor': 'middle' });
+          const cl = selected.baseline.diagnosis?.clearance,
+            r = (cl?.assumed_footprint_radius_m ?? 0) + (cl?.planning_buffer_m ?? 0);
+          const showEnvelope = $('show-clearance').checked && r > 0;
+          for (const ob of w.obstacles) {
+            rect(ob.x - ob.w / 2, ob.y - ob.h / 2, ob.w, ob.h, { fill: '#8b9691' });
+            if (showEnvelope)
+              rect(ob.x - ob.w / 2 - r, ob.y - ob.h / 2 - r, ob.w + 2 * r, ob.h + 2 * r, {
+                fill: 'none',
+                stroke: '#854e31',
+                'stroke-dasharray': '3 3',
+              });
+          }
+          if (showEnvelope && x1 - x0 > 2 * r && y1 - y0 > 2 * r)
+            rect(x0 + r, y0 + r, x1 - x0 - 2 * r, y1 - y0 - 2 * r, {
+              fill: 'none',
+              stroke: '#854e31',
+              'stroke-dasharray': '3 3',
+            });
+          const time = Number($('clock').value);
+          $('time').textContent = number(time) + ' s';
+          for (const [id, isBase, color] of [
+            ['candidate', false, '#086d6b'],
+            ['baseline', true, '#ae4b16'],
+          ]) {
+            if (!$(isBase ? 'show-base' : 'show-cand').checked) continue;
+            const coords = selected[id].trace.filter((p) => p[0] <= time + 1e-6);
+            if (!coords.length) continue;
+            const points = coords.map((p) => X(p[1]).toFixed(1) + ',' + Y(p[2]).toFixed(1)).join(' ');
+            el.append(
+              svg('polyline', {
+                points,
+                fill: 'none',
+                stroke: color,
+                'stroke-width': isBase ? 2 : 3.5,
+                'stroke-dasharray': isBase ? '5 3' : 'none',
+                'stroke-linejoin': 'round',
+                'stroke-linecap': 'round',
+              })
+            );
+            const end = coords[coords.length - 1];
+            el.append(
+              svg('circle', {
+                cx: X(end[1]),
+                cy: Y(end[2]),
+                r: isBase ? 5.5 : 3,
+                fill: isBase ? 'none' : color,
+                stroke: color,
+                'stroke-width': 2,
+              })
+            );
+          }
+          for (const [name, [x, y]] of Object.entries(w.landmarks)) {
+            el.append(
+              svg('circle', {
+                cx: X(x),
+                cy: Y(y),
+                r: 2.7,
+                fill: '#243e42',
+                stroke: '#fff',
+                'stroke-width': 1,
+              })
+            );
+            const right = x > (x1 + x0) / 2;
+            text(X(x) + (right ? -6 : 6), Y(y) - 6, tr(name), 'map-label', {
+              'text-anchor': right ? 'end' : 'start',
+              fill: '#263f41',
+            });
+          }
+        }
+        function choose(id) {
+          selected = report.cases.find((c) => c.id === id) || null;
+          $('content').hidden = !selected;
+          $('empty').hidden = !!selected;
+          if (!selected) return;
+          const c = selected;
+          $('case-title').textContent = c.id;
+          $('context').textContent =
+            c.robot + ' · ' + tr('seed') + ' ' + c.seed + ' · ' + c.goals.map(tr).join(' → ');
+          $('case-status').textContent = tr(c.status);
+          $('sides').replaceChildren(
+            sideCard('baseline', c.baseline, c.goals),
+            sideCard('candidate', c.candidate, c.goals)
+          );
+          $('reasons').hidden = !c.reasons?.length;
+          $('reasons').textContent = tr('reason') + ' · ' + (c.reasons || []).join(' / ');
+          const maximum = Math.max(c.baseline.metrics.sim_seconds, c.candidate.metrics.sim_seconds);
+          $('clock').max = maximum;
+          $('clock').value = maximum;
+          $('clearance-control').hidden = !c.baseline.diagnosis?.clearance;
+          plot();
+        }
+        function cases(previous) {
+          const value = $('filter').value,
+            options = report.cases.filter(
+              (c) =>
+                value === 'all' ||
+                c.status === value ||
+                (value === 'unchanged' && ['passed', 'failed'].includes(c.status))
+            );
+          const selector = $('case-select');
+          selector.replaceChildren();
+          selector.disabled = !options.length;
+          for (const c of options) option(selector, c.id, c.id + ' · ' + tr(c.status));
+          const next =
+            options.find((c) => c.id === previous) ||
+            options.find((c) => c.status === 'regressed') ||
+            options.find((c) => c.status === 'fixed' && c.seed === 7) ||
+            options.find((c) => c.status === 'fixed') ||
+            options[0];
+          if (next) selector.value = next.id;
+          choose(next?.id);
+        }
+        function render() {
+          document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+          document.title = tr('title') + ' · SimTrail';
+          document.querySelectorAll('[data-i]').forEach((el) => (el.textContent = tr(el.dataset.i)));
+          $('lang').textContent = lang === 'zh' ? 'English' : '中文';
+          $('subtitle').textContent = report.cases.length + ' ' + tr('cases');
+          $('gate').textContent = tr(report.gate === 'pass' ? 'gatePass' : 'gateFail');
+          $('gate').classList.toggle('fail', report.gate !== 'pass');
+          const counts = $('counts');
+          counts.replaceChildren();
+          for (const k of ['fixed', 'regressed', 'passed', 'failed']) {
+            const div = element('div');
+            div.append(element('small', tr(k)), element('strong', report.counts[k] || 0));
+            counts.append(div);
+          }
+          const f = $('filter'),
+            previous = f.value || 'all';
+          f.replaceChildren();
+          for (const k of ['all', 'regressed', 'fixed', 'unchanged', 'passed', 'failed'])
+            option(f, k, tr(k));
+          f.value = previous;
+          const sources = $('sources');
+          sources.replaceChildren();
+          for (const key of ['baseline', 'candidate']) {
+            const s = report.sources?.[key] || {};
+            const revision = [s.label, s.revision].filter(Boolean).join(' · ') || tr('unknown');
+            sources.append(element('p', tr(key) + ' · ' + revision + (s.dirty ? ' · ' + tr('dirty') : '')));
+          }
+          sources.append(
+            element(
+              'p',
+              tr('limit') +
+                ' · ' +
+                (validNumber(report.max_time_increase_pct) ? report.max_time_increase_pct + '%' : tr('off'))
+            )
+          );
+          cases(selected?.id);
+        }
+        $('lang').onclick = () => {
+          lang = lang === 'zh' ? 'en' : 'zh';
+          try {
+            localStorage.setItem('simtrail-language', lang);
+          } catch {}
+          render();
+        };
+        $('filter').onchange = () => cases(selected?.id);
+        $('case-select').onchange = () => choose($('case-select').value);
+        for (const id of ['show-base', 'show-cand', 'show-clearance', 'clock']) $(id).oninput = plot;
+        render();
+      })();
+    </script>
+  </body>
+</html>

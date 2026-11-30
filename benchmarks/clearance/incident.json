@@ -1,0 +1,26 @@
+{
+  "schema": "simtrail.suite/1",
+  "cases": [
+    {
+      "id": "go2-s7",
+      "robot": "go2",
+      "seed": 7,
+      "prompt": "Visit blue, then amber, and return home",
+      "planner": "qlearn"
+    },
+    {
+      "id": "rover-s7",
+      "robot": "rover",
+      "seed": 7,
+      "prompt": "Visit blue, then amber, and return home",
+      "planner": "qlearn"
+    },
+    {
+      "id": "rover-wide-s7",
+      "robot": "rover-wide",
+      "seed": 7,
+      "prompt": "Visit blue, then amber, and return home",
+      "planner": "qlearn"
+    }
+  ]
+}

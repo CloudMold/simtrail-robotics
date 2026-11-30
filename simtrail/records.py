@@ -28,13 +28,18 @@ def run_mission(prompt, seed=7, robot="rover", planner="astar"):
         raise ValueError("Seed must be an integer from 0 to 9999.")
     mission = compile_prompt(prompt)
     result = run_episode(seed=seed, robot=robot, goals=mission["goals"], planner=planner)
+    return finalize_record(result, prompt, mission)
+
+
+def finalize_record(result, prompt, mission):
+    """Attach identical provenance and integrity metadata to a completed physics trial."""
     result.update({
         "schema": "simtrail.run/1",
         "version": __version__,
         "physics": {"engine": "mujoco", "version": version("mujoco")},
         "mission": {"prompt": prompt, **mission},
     })
-    if robot == "go2":
+    if result["robot"] == "go2":
         from .go2 import FILES
         result["artifacts"] = {
             name: {"url": FILES[name][0], "sha256": FILES[name][1]}
@@ -49,10 +54,18 @@ def verify(record):
         raise ValueError("Unsupported run record.")
     if fingerprint(record) != record.get("fingerprint"):
         raise ValueError("Run record has changed (SHA-256 mismatch).")
-    if record.get("version") != __version__ or record.get("physics") != {"engine": "mujoco", "version": version("mujoco")}:
+    if isinstance(record.get("planner"), str) and record["planner"].startswith("external:"):
+        raise ValueError("Rerun the trusted Python script at its recorded planner revision, then compare the two captures with 'simtrail suite compare'.")
+    recorded_version = record.get("version")
+    same_engine = record.get("physics") == {"engine": "mujoco", "version": version("mujoco")}
+    legacy = recorded_version == "0.1.0" and record.get("planner") in ("astar", "direct", "qlearn")
+    if not same_engine or (recorded_version != __version__ and not legacy):
         raise ValueError("Install the SimTrail and MuJoCo versions recorded in this file to verify it.")
     try:
         actual = run_mission(record["mission"]["prompt"], record["seed"], record["robot"], record["planner"])
+        if legacy:
+            actual["version"] = recorded_version
+            actual["fingerprint"] = fingerprint(actual)
         if actual["fingerprint"] == record["fingerprint"]:
             return "Verified: identical run and trace."
         if record.keys() != actual.keys():

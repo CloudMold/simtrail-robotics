@@ -4,23 +4,24 @@ from __future__ import annotations
 
 import math
 
-from .navigation import GridPlanner, steering
+from .navigation import ClearanceReentry, GridPlanner, steering
 from .learning import LearnedPlanner
 from .rover import Rover
 from .world import make_world
 
 ROBOTS = ("rover", "rover-wide", "go2")
-PLANNERS = ("astar", "direct", "qlearn")
+PLANNERS = ("astar", "direct", "qlearn", "qlearn-tracked")
 LANDMARKS = ("blue", "amber", "home")
 CONTROL_DT = 0.02
 REACH_RADIUS_M = 0.16
+PLANNING_BUFFER_M = 0.07
 
 
-def _check_request(seed: int, robot: str, goals: list[str], planner: str) -> None:
+def _check_scenario(seed: int, robot: str, goals: list[str]) -> None:
     if type(seed) is not int or not 0 <= seed <= 9999:
         raise ValueError("seed must be an integer between 0 and 9999")
-    if robot not in ROBOTS or planner not in PLANNERS:
-        raise ValueError(f"robot must be one of {ROBOTS}; planner must be one of {PLANNERS}")
+    if robot not in ROBOTS:
+        raise ValueError(f"robot must be one of {ROBOTS}")
     if not isinstance(goals, list) or not 1 <= len(goals) <= 6 or any(g not in LANDMARKS for g in goals):
         raise ValueError("goals must be an ordered list of 1–6 blue, amber or home landmarks")
 
@@ -39,23 +40,30 @@ def run_episode(*, seed: int, robot: str, goals: list[str], planner: str = "asta
     distance is horizontal arc length measured at 50 Hz, and obstacle collisions
     are contact events from the simulator. The run stops at the first collision.
     """
-    _check_request(seed, robot, goals, planner)
+    if planner not in PLANNERS:
+        raise ValueError(f"planner must be one of {PLANNERS}")
+    return _execute(seed, robot, goals, planner)
+
+
+def _execute(seed, robot, goals, planner, external_route=None):
+    _check_scenario(seed, robot, goals)
     world = make_world(seed)
     body = _robot(world, robot)
     try:
-        return _simulate(seed, robot, goals, planner, world, body)
+        return _simulate(seed, robot, goals, planner, world, body, external_route)
     finally:
         close = getattr(body, "close", None)
         if close:
             close()
 
 
-def _simulate(seed, robot, goals, planner, world, body):
+def _simulate(seed, robot, goals, planner, world, body, external_route=None):
     grid = None
     if planner == "astar":
-        grid = GridPlanner(world, clearance=body.radius + 0.07)
-    elif planner == "qlearn":
-        grid = LearnedPlanner(world, clearance=body.radius + 0.07, seed=seed)
+        grid = GridPlanner(world, clearance=body.radius + PLANNING_BUFFER_M)
+    elif planner in ("qlearn", "qlearn-tracked"):
+        grid = LearnedPlanner(world, clearance=body.radius + PLANNING_BUFFER_M, seed=seed)
+    recovery = ClearanceReentry(grid) if planner == "qlearn-tracked" else None
     reached, frames, routes = [], [], []
     route = []
     distance = 0.0
@@ -90,6 +98,8 @@ def _simulate(seed, robot, goals, planner, world, body):
             reason = "collision"
             break
         if math.dist(xy, goal) <= REACH_RADIUS_M:
+            if recovery is not None:
+                recovery.finish("goal_reached", tick * CONTROL_DT)
             reached.append(goal_name)
             if len(reached) == len(goals):
                 reason = "completed"
@@ -98,10 +108,24 @@ def _simulate(seed, robot, goals, planner, world, body):
             continue
         if tick >= deadline:
             break
-        if not route or (grid is not None and tick >= replan_at):
-            route = grid.route(xy, goal) if grid is not None else [goal]
+        if recovery and recovery.waypoint is not None:
+            action = recovery.update(xy, tick * CONTROL_DT)
+            if action == "stop":
+                reason = "policy_stalled"
+                break
+            if action == "replan":
+                route = []
+        if not route or ((grid is not None or external_route is not None) and tick >= replan_at and
+                         (recovery is None or recovery.waypoint is None)):
+            if external_route is not None:
+                route = external_route(world, body.radius, pose, goal, goal_name, tick * CONTROL_DT)
+            else:
+                route = grid.route(xy, goal) if grid is not None else [goal]
+            if (not route and recovery and grid.failure_detail == "pose_or_target_outside_proxy_clearance"
+                    and recovery.start(pose, tick * CONTROL_DT, goal_name)):
+                route = [recovery.waypoint]
             if not route:
-                reason = "policy_stalled" if planner == "qlearn" else "no_path"
+                reason = "policy_stalled" if isinstance(grid, LearnedPlanner) else "no_path"
                 break
             record = {"t": round(tick * CONTROL_DT, 3), "target": goal_name,
                       "waypoints": [[round(x, 4), round(y, 4)] for x, y in route]}
@@ -114,7 +138,14 @@ def _simulate(seed, robot, goals, planner, world, body):
         if grid is not None:
             while len(route) > 1 and grid.visible(xy, route[1]):
                 route.pop(0)
+        elif external_route is not None:
+            # Preserve the planner's route. Discard a waypoint only after the
+            # measured body has approached it, without cutting untested corners.
+            while len(route) > 1 and math.dist(xy, route[0]) <= REACH_RADIUS_M / 2:
+                route.pop(0)
         v, w = steering(pose, route[0])
+        if recovery and recovery.waypoint is not None:
+            v = min(v, recovery.MAX_SPEED)
         body.step(v, w)
         pose = body.pose()
         if not all(math.isfinite(value) for value in pose):
@@ -130,6 +161,10 @@ def _simulate(seed, robot, goals, planner, world, body):
               "world": world, "frames": frames, "route_events": routes, "metrics": metrics}
     if read_joints is not None:
         result["joint_names"] = list(body.joint_names)
+    if recovery is not None:
+        recovery.finish(reason, tick * CONTROL_DT)
+        result["tracking"] = {"footprint_radius_m": body.radius, "planning_buffer_m": PLANNING_BUFFER_M,
+                              "events": recovery.events}
     if isinstance(grid, LearnedPlanner):
         result["learning"] = {"algorithm": "tabular-q-learning", "environment": "discrete-proxy",
                               "targets": grid.reports}

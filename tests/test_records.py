@@ -1,8 +1,19 @@
 import copy
+import json
+from pathlib import Path
 
 import pytest
 
 from simtrail.records import fingerprint, run_mission, verify
+
+
+def test_public_v010_record_keeps_its_identity_when_verified_by_v020():
+    path = Path(__file__).resolve().parents[1] / "simtrail/web/regression/baseline/rover-s7.json"
+    historical = json.loads(path.read_text(encoding="utf-8"))
+    assert historical["version"] == "0.1.0"
+    original_digest = historical["fingerprint"]
+    assert verify(historical).startswith("Verified")
+    assert historical["fingerprint"] == fingerprint(historical) == original_digest
 
 
 def test_record_requires_matching_mission_and_rerun():

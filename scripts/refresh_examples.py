@@ -3,7 +3,6 @@ import argparse
 from pathlib import Path
 
 from simtrail.records import canonical, run_mission, verify
-from simtrail.runner import PLANNERS
 
 
 def main():
@@ -15,7 +14,8 @@ def main():
     if args.with_go2:
         names["go2"] = "example-go2"
     for robot, base in names.items():
-        for planner in PLANNERS:
+        # These nine stable replay slots back the public three-way comparison.
+        for planner in ("astar", "direct", "qlearn"):
             record = run_mission("Visit blue, then amber, and return home", 7, robot, planner)
             verify(record)
             suffix = ("-run" if robot == "rover" else "") if planner == "astar" else "-" + planner

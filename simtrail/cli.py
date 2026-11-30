@@ -20,9 +20,32 @@ def main(argv=None):
     check.add_argument("record", type=Path)
     studio = subs.add_parser("serve", help="Open the local studio and simulation API.")
     studio.add_argument("--port", type=int, default=8765)
+    suite = subs.add_parser("suite", help="Capture and compare navigation runs for a regression gate.")
+    actions = suite.add_subparsers(dest="action", required=True)
+    capture = actions.add_parser("capture", help="Freeze results from a case matrix or existing run JSON files.")
+    capture.add_argument("spec", type=Path, help="JSON file using simtrail.suite/1.")
+    capture.add_argument("--out", type=Path, required=True, help="New output directory.")
+    capture.add_argument("--planner", help="Override every case's planner.")
+    capture.add_argument("--revision", help="Optional operator-supplied source revision or release label.")
+    capture.add_argument("--from-records", type=Path, help="Import previously exported <case-id>.json files.")
+    compare = actions.add_parser("compare", help="Return 0 for no regressions, 1 for regressions, 2 for input errors.")
+    compare.add_argument("baseline", type=Path)
+    compare.add_argument("candidate", type=Path)
+    compare.add_argument("--out", type=Path, required=True, help="New report directory.")
+    compare.add_argument("--max-time-increase-pct", type=float, help="Maximum time increase on completed pairs.")
     args = parser.parse_args(argv)
     try:
-        if args.command == "serve":
+        if args.command == "suite":
+            from .regression import capture_suite, compare_suites
+            if args.action == "capture":
+                manifest = capture_suite(args.spec, args.out, args.planner, args.from_records, args.revision)
+                print(f"Captured {len(manifest['cases'])} cases in {args.out}")
+            else:
+                report = compare_suites(args.baseline, args.candidate, args.out, args.max_time_increase_pct)
+                counts = ", ".join(f"{count} {name}" for name, count in report["counts"].items())
+                print(f"{report['gate'].upper()}: {counts}. Report: {args.out / 'index.html'}")
+                return int(report["gate"] != "pass")
+        elif args.command == "serve":
             from .server import serve
             if not 1 <= args.port <= 65535:
                 raise ValueError("Port must be between 1 and 65535.")
@@ -43,5 +66,5 @@ def main(argv=None):
         return 130
     except (ValueError, OSError, RuntimeError, ImportError) as exc:
         print(f"simtrail: {exc}", file=sys.stderr)
-        return 1
+        return 2 if args.command == "suite" else 1
     return 0

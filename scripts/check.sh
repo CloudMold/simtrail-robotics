@@ -3,6 +3,14 @@ set -eu
 uv sync --locked --extra dev
 uv run --no-sync python -m pytest
 record_dir=$(mktemp -d)
-trap 'rm -f "$record_dir/mission.json"; rmdir "$record_dir"' EXIT
+trap 'rm -rf "$record_dir"' EXIT
 uv run --no-sync simtrail run "Visit blue, then amber, and return home" --seed 7 --robot rover --planner astar --out "$record_dir/mission.json"
 uv run --no-sync simtrail verify "$record_dir/mission.json"
+uv run --no-sync python examples/custom_planner.py "$record_dir/runs"
+for revision in v1 v2; do
+    uv run --no-sync simtrail suite capture "$record_dir/runs/suite.json" --from-records "$record_dir/runs/$revision" --out "$record_dir/$revision"
+done
+uv run --no-sync simtrail suite compare "$record_dir/v1" "$record_dir/v2" --out "$record_dir/forward"
+gate_code=0
+uv run --no-sync simtrail suite compare "$record_dir/v2" "$record_dir/v1" --out "$record_dir/reverse" || gate_code=$?
+test "$gate_code" -eq 1

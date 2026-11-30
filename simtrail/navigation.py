@@ -130,3 +130,79 @@ def steering(pose: tuple[float, float, float], target: Point) -> tuple[float, fl
     speed = min(0.52, 1.65 * math.hypot(dx, dy))
     speed *= max(0.0, 1.0 - abs(error) / 0.75) ** 2
     return speed, max(-1.45, min(1.45, error * 3.0))
+
+
+class ClearanceReentry:
+    """Rejoin the learned grid after a small measured tracking overshoot.
+
+    Distances are signed against the conservative planning envelope. At most
+    2.5 cm of the 7 cm tracking reserve may be used, leaving the physical
+    footprint plus 4.5 cm in the conservative box model throughout reentry.
+    """
+
+    MAX_OVERSHOOT = 0.025
+    REJOIN_MARGIN = 0.05
+    MAX_DISTANCE = 0.32
+    MAX_SECONDS = 4.0
+    MAX_SPEED = 0.18
+    MAX_ATTEMPTS = 3
+
+    def __init__(self, grid: NavigationGrid):
+        self.grid = grid
+        self.waypoint: Point | None = None
+        self.events: list[dict] = []
+
+    def margin(self, p: Point) -> float:
+        x, y = p
+        x0, y0, x1, y1 = self.grid.bounds
+        outer = min(x-x0, x1-x, y-y0, y1-y)
+        return min([outer] + [max(a-x, x-c, b-y, y-d) for a, b, c, d in self.grid.boxes])
+
+    def path_clear(self, start: Point, end: Point) -> bool:
+        # Bound how much of the planning reserve even a straight recovery
+        # segment may use. Both points must clear the enclosing walls.
+        inset = self.MAX_OVERSHOOT
+        return (min(self.margin(start), self.margin(end)) >= -inset
+                and not any(_crosses_box(start, end, (a+inset, b+inset, c-inset, d-inset))
+                            for a, b, c, d in self.grid.boxes))
+
+    def start(self, pose: tuple[float, float, float], t: float, goal: str) -> bool:
+        xy = pose[:2]
+        margin = self.margin(xy)
+        if not -self.MAX_OVERSHOOT <= margin < 0 or len(self.events) >= self.MAX_ATTEMPTS:
+            return False
+        candidates = []
+        for node in self.grid.nodes.values():
+            distance = math.dist(xy, node)
+            if (distance > self.MAX_DISTANCE or self.margin(node) < self.REJOIN_MARGIN
+                    or not self.path_clear(xy, node)):
+                continue
+            angle = math.atan2(node[1]-xy[1], node[0]-xy[0]) - pose[2]
+            # Prefer a nearby node that requires less rotation in tight space.
+            turn = abs(math.atan2(math.sin(angle), math.cos(angle)))
+            candidates.append((distance / self.MAX_SPEED + turn / 1.45, node))
+        if not candidates:
+            return False
+        self.waypoint = min(candidates)[1]
+        self.events.append({"t": round(t, 3), "target": goal, "pose_xy": list(xy),
+                            "waypoint": list(self.waypoint), "margin_m": round(margin, 5),
+                            "outcome": "interrupted"})
+        return True
+
+    def finish(self, outcome: str, t: float) -> None:
+        if self.waypoint is not None:
+            self.events[-1].update(outcome=outcome, end_t=round(t, 3))
+            self.waypoint = None
+
+    def update(self, xy: Point, t: float) -> str:
+        """Return follow, replan or stop for an active reentry."""
+        if self.margin(xy) >= self.REJOIN_MARGIN:
+            result, action = "rejoined", "replan"
+        elif not self.path_clear(xy, self.waypoint):
+            result, action = "clearance_lost", "stop"
+        elif t - self.events[-1]["t"] >= self.MAX_SECONDS:
+            result, action = "timed_out", "stop"
+        else:
+            return "follow"
+        self.finish(result, t)
+        return action

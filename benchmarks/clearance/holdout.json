@@ -1,0 +1,257 @@
+{
+  "schema": "simtrail.suite/1",
+  "cases": [
+    {
+      "id": "go2-s8955",
+      "robot": "go2",
+      "seed": 8955,
+      "prompt": "Visit blue, then amber, and return home",
+      "planner": "qlearn"
+    },
+    {
+      "id": "rover-s8955",
+      "robot": "rover",
+      "seed": 8955,
+      "prompt": "Visit blue, then amber, and return home",
+      "planner": "qlearn"
+    },
+    {
+      "id": "rover-wide-s8955",
+      "robot": "rover-wide",
+      "seed": 8955,
+      "prompt": "Visit blue, then amber, and return home",
+      "planner": "qlearn"
+    },
+    {
+      "id": "go2-s8190",
+      "robot": "go2",
+      "seed": 8190,
+      "prompt": "Visit blue, then amber, and return home",
+      "planner": "qlearn"
+    },
+    {
+      "id": "rover-s8190",
+      "robot": "rover",
+      "seed": 8190,
+      "prompt": "Visit blue, then amber, and return home",
+      "planner": "qlearn"
+    },
+    {
+      "id": "rover-wide-s8190",
+      "robot": "rover-wide",
+      "seed": 8190,
+      "prompt": "Visit blue, then amber, and return home",
+      "planner": "qlearn"
+    },
+    {
+      "id": "go2-s4218",
+      "robot": "go2",
+      "seed": 4218,
+      "prompt": "Visit blue, then amber, and return home",
+      "planner": "qlearn"
+    },
+    {
+      "id": "rover-s4218",
+      "robot": "rover",
+      "seed": 4218,
+      "prompt": "Visit blue, then amber, and return home",
+      "planner": "qlearn"
+    },
+    {
+      "id": "rover-wide-s4218",
+      "robot": "rover-wide",
+      "seed": 4218,
+      "prompt": "Visit blue, then amber, and return home",
+      "planner": "qlearn"
+    },
+    {
+      "id": "go2-s1534",
+      "robot": "go2",
+      "seed": 1534,
+      "prompt": "Visit blue, then amber, and return home",
+      "planner": "qlearn"
+    },
+    {
+      "id": "rover-s1534",
+      "robot": "rover",
+      "seed": 1534,
+      "prompt": "Visit blue, then amber, and return home",
+      "planner": "qlearn"
+    },
+    {
+      "id": "rover-wide-s1534",
+      "robot": "rover-wide",
+      "seed": 1534,
+      "prompt": "Visit blue, then amber, and return home",
+      "planner": "qlearn"
+    },
+    {
+      "id": "go2-s4873",
+      "robot": "go2",
+      "seed": 4873,
+      "prompt": "Visit blue, then amber, and return home",
+      "planner": "qlearn"
+    },
+    {
+      "id": "rover-s4873",
+      "robot": "rover",
+      "seed": 4873,
+      "prompt": "Visit blue, then amber, and return home",
+      "planner": "qlearn"
+    },
+    {
+      "id": "rover-wide-s4873",
+      "robot": "rover-wide",
+      "seed": 4873,
+      "prompt": "Visit blue, then amber, and return home",
+      "planner": "qlearn"
+    },
+    {
+      "id": "go2-s7451",
+      "robot": "go2",
+      "seed": 7451,
+      "prompt": "Visit blue, then amber, and return home",
+      "planner": "qlearn"
+    },
+    {
+      "id": "rover-s7451",
+      "robot": "rover",
+      "seed": 7451,
+      "prompt": "Visit blue, then amber, and return home",
+      "planner": "qlearn"
+    },
+    {
+      "id": "rover-wide-s7451",
+      "robot": "rover-wide",
+      "seed": 7451,
+      "prompt": "Visit blue, then amber, and return home",
+      "planner": "qlearn"
+    },
+    {
+      "id": "go2-s6852",
+      "robot": "go2",
+      "seed": 6852,
+      "prompt": "Visit blue, then amber, and return home",
+      "planner": "qlearn"
+    },
+    {
+      "id": "rover-s6852",
+      "robot": "rover",
+      "seed": 6852,
+      "prompt": "Visit blue, then amber, and return home",
+      "planner": "qlearn"
+    },
+    {
+      "id": "rover-wide-s6852",
+      "robot": "rover-wide",
+      "seed": 6852,
+      "prompt": "Visit blue, then amber, and return home",
+      "planner": "qlearn"
+    },
+    {
+      "id": "go2-s5251",
+      "robot": "go2",
+      "seed": 5251,
+      "prompt": "Visit blue, then amber, and return home",
+      "planner": "qlearn"
+    },
+    {
+      "id": "rover-s5251",
+      "robot": "rover",
+      "seed": 5251,
+      "prompt": "Visit blue, then amber, and return home",
+      "planner": "qlearn"
+    },
+    {
+      "id": "rover-wide-s5251",
+      "robot": "rover-wide",
+      "seed": 5251,
+      "prompt": "Visit blue, then amber, and return home",
+      "planner": "qlearn"
+    },
+    {
+      "id": "go2-s2832",
+      "robot": "go2",
+      "seed": 2832,
+      "prompt": "Visit blue, then amber, and return home",
+      "planner": "qlearn"
+    },
+    {
+      "id": "rover-s2832",
+      "robot": "rover",
+      "seed": 2832,
+      "prompt": "Visit blue, then amber, and return home",
+      "planner": "qlearn"
+    },
+    {
+      "id": "rover-wide-s2832",
+      "robot": "rover-wide",
+      "seed": 2832,
+      "prompt": "Visit blue, then amber, and return home",
+      "planner": "qlearn"
+    },
+    {
+      "id": "go2-s4646",
+      "robot": "go2",
+      "seed": 4646,
+      "prompt": "Visit blue, then amber, and return home",
+      "planner": "qlearn"
+    },
+    {
+      "id": "rover-s4646",
+      "robot": "rover",
+      "seed": 4646,
+      "prompt": "Visit blue, then amber, and return home",
+      "planner": "qlearn"
+    },
+    {
+      "id": "rover-wide-s4646",
+      "robot": "rover-wide",
+      "seed": 4646,
+      "prompt": "Visit blue, then amber, and return home",
+      "planner": "qlearn"
+    },
+    {
+      "id": "go2-s3433",
+      "robot": "go2",
+      "seed": 3433,
+      "prompt": "Visit blue, then amber, and return home",
+      "planner": "qlearn"
+    },
+    {
+      "id": "rover-s3433",
+      "robot": "rover",
+      "seed": 3433,
+      "prompt": "Visit blue, then amber, and return home",
+      "planner": "qlearn"
+    },
+    {
+      "id": "rover-wide-s3433",
+      "robot": "rover-wide",
+      "seed": 3433,
+      "prompt": "Visit blue, then amber, and return home",
+      "planner": "qlearn"
+    },
+    {
+      "id": "go2-s9669",
+      "robot": "go2",
+      "seed": 9669,
+      "prompt": "Visit blue, then amber, and return home",
+      "planner": "qlearn"
+    },
+    {
+      "id": "rover-s9669",
+      "robot": "rover",
+      "seed": 9669,
+      "prompt": "Visit blue, then amber, and return home",
+      "planner": "qlearn"
+    },
+    {
+      "id": "rover-wide-s9669",
+      "robot": "rover-wide",
+      "seed": 9669,
+      "prompt": "Visit blue, then amber, and return home",
+      "planner": "qlearn"
+    }
+  ]
+}

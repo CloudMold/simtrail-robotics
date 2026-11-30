@@ -1,8 +1,14 @@
 # SimTrail Robotics
 
-[中文](docs/README.zh-CN.md) · [Open the replay lab](https://cloudmold.github.io/simtrail-robotics/) · [Quick start](#quick-start) · [Releases](https://github.com/CloudMold/simtrail-robotics/releases)
+[中文](docs/README.zh-CN.md) · [Before/after regression report](https://cloudmold.github.io/simtrail-robotics/regression/) · [Replay lab](https://cloudmold.github.io/simtrail-robotics/) · [Quick start](#quick-start) · [Releases](https://github.com/CloudMold/simtrail-robotics/releases)
 
 **SimTrail is an open-source lab for finding out why a robot succeeds or fails at a navigation task.** Give a rover or a Unitree Go2 the same instruction in English or Chinese, choose a planner, and run the mission in MuJoCo. A single JSON file lets another person inspect the route the planner requested, the path the robot actually took, and the decision that ended the run.
+
+## Will this planner change break an existing route?
+
+SimTrail 0.2 compares two revisions on the same robot, map and mission. Each case gets a result, its measured trajectories and its stopping evidence. A newly broken case fails the check even if the change also fixes another case. A team can supply its own Python waypoint planner and keep the HTML report as a CI artifact. [Run the CPU-only walkthrough](docs/navigation-regression.md#try-it-with-your-own-planner) · [Inspect the Go2 incident](https://cloudmold.github.io/simtrail-robotics/regression/)
+
+In the reference incident, the baseline Go2 reaches two stops and stalls at 36.68 simulated seconds. Its measured center is about 1.95 mm beyond the planner’s conservative grid margin, with zero contacts in MuJoCo. The opt-in `qlearn-tracked` controller physically steers back into the planning grid and finishes all three stops in 46.16 seconds using the same learned tables. On 12 held-out maps across the three bodies, five other failures recovered, 31 cases kept their original passing trajectories, and no new regressions were observed. [Protocol, limits and downloadable traces](docs/navigation-regression.md#release-evidence)
 
 ## Start with one experiment
 
