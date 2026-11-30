@@ -1,0 +1,27 @@
+# Contributing to SimTrail
+
+Run `sh scripts/check.sh` for the default CPU test suite and a command-line record/verification smoke test. To include the real quadruped test, install the Go2 extra and fetch the pinned files first, then run `uv run --extra dev --extra go2 python -m pytest`.
+
+A useful contribution gives someone else an experiment they can run. A teacher might contribute a mission that illustrates a planning mistake. A robot builder might contribute an adapter and the same mission on a second body. A developer might contribute a better controller and the evidence that it helps.
+
+## Run the default experiment
+
+With Python 3.11 and [uv](https://docs.astral.sh/uv/getting-started/installation/) installed, run these commands from the checkout.
+
+```sh
+uv sync --locked --extra dev
+uv run python -m pytest
+uv run simtrail run "Visit blue, then amber, and return home" --seed 7 --robot rover --planner astar --out run.json
+uv run simtrail verify run.json
+```
+
+The base rover exercises the whole workflow on a CPU. The optional Go2 adapter and its separately downloaded assets have [their own instructions](GO2.md).
+
+## Share a change
+
+- **A mission or a bug.** Include the exact prompt, compiled goal order, seed, robot, planner, SimTrail revision and the result you expected. An exported run lets a reviewer inspect both the path and an early failure.
+- **A planner.** Compare against the existing baseline across the same seeds and the same robot. Publish the failures alongside the successes. Include one regression case for the behaviour your change improves.
+- **A language contribution.** Put new phrases into either training or evaluation. Keep paraphrases separated by meaning when claiming generalization. Include an ambiguous or unsupported command that should be rejected.
+- **A robot.** Identify the physical model, units, actuator/observation conventions and controller frequency. Include a small local test. For third-party assets, record the source URL, revision, digest and license for both the body and any policy weights.
+
+Please review exported files for personal details before attaching them to a public issue. Use small, redistributable examples. The project code is available under [Apache-2.0](../LICENSE). Independently licensed models and trained weights retain their upstream terms.

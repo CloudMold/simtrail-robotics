@@ -1,0 +1,81 @@
+"""Loopback-only studio server. GitHub Pages uses the static replay files."""
+
+import json
+import threading
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from importlib.util import find_spec
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from .records import run_mission
+
+WEB = Path(__file__).with_name("web")
+RUN_SLOT = threading.BoundedSemaphore(1)
+
+
+def available_robots():
+    from .go2 import assets_available
+    robots = ["rover", "rover-wide"]
+    if find_spec("torch") is not None and assets_available():
+        robots.append("go2")
+    return robots
+
+
+class StudioHandler(SimpleHTTPRequestHandler):
+    def send_json(self, status, obj):
+        data = json.dumps(obj, ensure_ascii=False, allow_nan=False).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(data)
+
+    def valid_host(self):
+        host = self.headers.get("Host")
+        port = self.server.server_port
+        return host in {f"127.0.0.1:{port}", f"localhost:{port}"}
+
+    def do_GET(self):
+        if not self.valid_host():
+            return self.send_json(403, {"error": "Use the local studio address."})
+        if urlsplit(self.path).path == "/api/status":
+            return self.send_json(200, {"robots": available_robots(), "mode": "local"})
+        super().do_GET()
+
+    def do_POST(self):
+        if urlsplit(self.path).path != "/api/run":
+            return self.send_json(404, {"error": "Unknown endpoint."})
+        origin = self.headers.get("Origin")
+        if not self.valid_host() or (origin and origin != "http://" + self.headers["Host"]):
+            return self.send_json(403, {"error": "Only requests from the local studio are accepted."})
+        if self.headers.get_content_type() != "application/json":
+            return self.send_json(415, {"error": "Send a JSON object."})
+        try:
+            size = int(self.headers.get("Content-Length", "0"))
+            if not 1 <= size <= 4096:
+                return self.send_json(413, {"error": "Request must contain 1–4096 bytes."})
+            params = json.loads(self.rfile.read(size))
+            if not isinstance(params, dict) or "prompt" not in params or params.keys() - {"prompt", "robot", "planner", "seed"}:
+                raise ValueError("Expected prompt and optional robot, seed and planner.")
+            if params.get("robot") == "go2" and "go2" not in available_robots():
+                return self.send_json(409, {"error": "Install the go2 extra and fetch its public assets first."})
+            if not RUN_SLOT.acquire(blocking=False):
+                return self.send_json(429, {"error": "Another trial is running. Try again when it finishes."})
+            try:
+                result = run_mission(**params)
+            finally:
+                RUN_SLOT.release()
+        except (ValueError, TypeError) as exc:
+            return self.send_json(422, {"error": str(exc)})
+        except (RuntimeError, OSError) as exc:
+            return self.send_json(503, {"error": str(exc)})
+        return self.send_json(200, result)
+
+
+def serve(port):
+    handler = partial(StudioHandler, directory=str(WEB))
+    with ThreadingHTTPServer(("127.0.0.1", port), handler) as server:
+        print(f"SimTrail studio: http://127.0.0.1:{server.server_port}", flush=True)
+        server.serve_forever()

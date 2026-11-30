@@ -1,0 +1,7 @@
+SimTrail
+Copyright 2026 SimTrail contributors
+
+The two wheeled robot models, navigation courses, mission examples and application
+code in this distribution were created for SimTrail. Optional external Go2
+model and policy downloads retain their upstream attribution and license terms.
+See docs/GO2.md.

@@ -1,0 +1,30 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "simtrail-robotics"
+version = "0.1.0"
+description = "Turn a bilingual robot mission into a reproducible physics trial."
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.11,<3.14"
+authors = [{name = "SimTrail contributors"}]
+dependencies = ["mujoco==3.3.7", "numpy>=1.26,<3"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.3,<10"]
+go2 = ["torch>=2.6,<3"]
+
+[project.scripts]
+simtrail = "simtrail.cli:main"
+
+[project.urls]
+Source = "https://github.com/CloudMold/simtrail-robotics"
+Demo = "https://cloudmold.github.io/simtrail-robotics/"
+
+[tool.hatch.build.targets.wheel]
+packages = ["simtrail"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
