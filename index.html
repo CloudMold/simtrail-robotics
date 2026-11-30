@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <meta
+      name="description"
+      content="SimTrail robotics lab. Compile bilingual missions, simulate in MuJoCo, and compare reproducible trajectories."
+    />
+    <meta name="theme-color" content="#f6f6ef" />
+    <title>SimTrail · Robot mission lab</title>
+    <link rel="icon" href="./mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./style.css" />
+    <script type="module" src="./app.js"></script>
+  </head>
+  <body>
+    <header class="mast">
+      <div class="mast-inner">
+        <a class="brand" href="./" aria-label="SimTrail"><img src="./mark.svg" alt="" />SimTrail</a>
+        <span class="mast-context" data-i="lab">机器人任务实验室</span>
+        <nav aria-label="Project">
+          <a class="source-link" href="https://github.com/CloudMold/simtrail-robotics">GitHub ↗</a>
+          <button class="lang" id="lang" type="button">English</button>
+        </nav>
+      </div>
+    </header>
+    <main>
+      <div class="page-title">
+        <h1 data-i="title">任务工作台</h1>
+        <div class="files">
+          <button id="import" data-i="import" type="button">导入回放</button>
+          <button id="export" data-i="export" type="button" disabled>导出 JSON</button>
+          <input type="file" id="file" accept=".json,application/json" hidden />
+        </div>
+      </div>
+      <div class="layout">
+        <section class="stage card" aria-labelledby="stage-name">
+          <div class="stage-head">
+            <div>
+              <div class="section-mark" data-i="physics">物理仿真</div>
+              <h2 id="stage-name">—</h2>
+            </div>
+            <span id="source" class="chip"></span>
+          </div>
+          <div class="viewport" id="viewport">
+            <canvas id="map" role="img" aria-label="Robot trajectory in the simulated world"></canvas>
+            <button class="camera" id="camera" type="button" aria-pressed="false" data-i="follow">
+              跟随机器人
+            </button>
+            <div class="legend">
+              <span><i class="trace-dot"></i><span data-i="trajectory">实际轨迹</span></span
+              ><span><i class="path-dot"></i><span data-i="plan">规划路径</span></span>
+            </div>
+          </div>
+          <div class="transport">
+            <button id="play" type="button" disabled aria-label="播放">
+              <span aria-hidden="true" id="play-sign">▶</span>
+            </button>
+            <span id="elapsed" class="mono">0.0 s</span>
+            <input
+              id="time"
+              type="range"
+              min="0"
+              max="1"
+              step="0.01"
+              value="0"
+              disabled
+              aria-label="回放时间"
+            />
+            <span id="duration" class="mono">—</span>
+            <select id="speed" aria-label="播放速度">
+              <option value="1">1×</option>
+              <option value="2">2×</option>
+              <option value="4" selected>4×</option>
+              <option value="8">8×</option>
+            </select>
+          </div>
+          <dl class="metrics">
+            <div>
+              <dt data-i="result">运行结果</dt>
+              <dd id="result">—</dd>
+            </div>
+            <div>
+              <dt data-i="distance">行驶距离</dt>
+              <dd id="distance">—</dd>
+            </div>
+            <div>
+              <dt data-i="reached">到达站点</dt>
+              <dd id="reached">—</dd>
+            </div>
+            <div>
+              <dt data-i="contacts">碰撞次数</dt>
+              <dd id="contacts">—</dd>
+            </div>
+          </dl>
+          <details class="joint-panel" id="joint-panel" hidden>
+            <summary data-i="joints">查看 12 个关节的实测角度</summary>
+            <div class="joint-grid" id="joint-grid"></div>
+          </details>
+          <p id="training" class="training" hidden></p>
+          <p id="failure-detail" class="training" hidden></p>
+        </section>
+        <aside class="card setup" aria-labelledby="mission-title">
+          <header class="setup-head">
+            <h2 id="mission-title" data-i="mission">任务配置</h2>
+            <span class="mode" id="mode" role="status"></span>
+          </header>
+          <form id="config">
+            <label class="field"
+              ><span data-i="instruction">自然语言指令</span
+              ><textarea id="prompt" rows="3" maxlength="240" required>
+先到蓝站，再到黄站，最后回家。</textarea
+              >
+            </label>
+            <div class="targets" id="targets" aria-live="polite"></div>
+            <div class="fields">
+              <label class="field"
+                ><span data-i="robot">机器人</span
+                ><select id="robot">
+                  <option value="rover">Rover</option>
+                  <option value="rover-wide">Rover Wide</option>
+                  <option value="go2">Unitree Go2</option>
+                </select></label
+              >
+              <label class="field"
+                ><span data-i="seed">世界种子</span
+                ><input id="seed" type="number" min="0" max="9999" value="7" step="1" required
+              /></label>
+            </div>
+            <label class="field"
+              ><span data-i="planner">规划器</span
+              ><select id="planner">
+                <option value="astar" data-i="astar">A* 避障规划</option>
+                <option value="qlearn" data-i="qlearn">Q-learning 策略</option>
+                <option value="direct" data-i="direct">直行基线</option>
+              </select></label
+            >
+            <button id="run" class="primary" type="submit" disabled data-i="run">运行任务</button>
+          </form>
+          <p class="hint" id="hint"></p>
+          <a
+            href="https://github.com/CloudMold/simtrail-robotics#quick-start"
+            id="local-guide"
+            data-i="localGuide"
+            >本地运行指南 ↗</a
+          >
+          <p class="notice" role="alert" id="notice" hidden></p>
+        </aside>
+      </div>
+      <section class="examples" aria-labelledby="examples-title">
+        <h2 id="examples-title" data-i="examples">对照回放</h2>
+        <div class="examples-grid">
+          <button class="example" type="button" data-example="astar">
+            <span
+              ><strong data-i="astar">A* 避障规划</strong
+              ><small data-i="astarDesc">绕开障碍，依次到站</small></span
+            ><span class="example-arrow" aria-hidden="true">↗</span>
+          </button>
+          <button class="example" type="button" data-example="qlearn">
+            <span
+              ><strong data-i="qlearn">Q-learning 策略</strong
+              ><small data-i="qlearnDesc">用奖励学习通往目标的路线</small></span
+            ><span class="example-arrow" aria-hidden="true">↗</span>
+          </button>
+          <button class="example" type="button" data-example="direct">
+            <span
+              ><strong data-i="direct">直行基线</strong
+              ><small data-i="directDesc">相同场景，直接驶向目标</small></span
+            ><span class="example-arrow" aria-hidden="true">↗</span>
+          </button>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>
