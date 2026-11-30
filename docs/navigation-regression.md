@@ -18,6 +18,12 @@ Open `$work/report/index.html` directly in a browser. Select the case and jump t
 
 To run your own implementation, pass its Python function to `run_custom_mission`. It receives a `PlanningRequest` containing the measured pose, current goal, body radius and world snapshot, and returns a sequence of XY waypoints in metres. SimTrail drives the simulated body and records what happened. Run the same wrapper from each trusted checkout, record the Git revision and configuration you used, and pass its exported files to `suite capture --from-records`. Reviewing a recording does not import the author's Python code. [Two runnable planner revisions](../examples/custom_planner.py) · [Python interface](../simtrail/integration.py)
 
+### A real upstream planner with two configurations
+
+We also ran the unmodified A* example from PythonRobotics through the released 0.2.0 wheel. The input map, goal, 10 cm grid and upstream source revision stay the same. The baseline supplies the body's planning radius to A*. The candidate supplies zero, as if the robot were a point. For the compact rover, the footprint-aware configuration reached the blue station in 21.46 simulated seconds with zero contacts. The point configuration hit the shelf at 4.44 s. The wide rover shows the same change from arrival at 22.96 s to contact at 4.22 s.
+
+This reproduces a configuration error introduced by the caller. It is an integration test of a public planner in SimTrail's simulated arena, not a defect report about PythonRobotics or evidence of customer adoption. The adapter loads an explicitly supplied, pinned local source file. The core package has no PythonRobotics dependency. [Run the adapter](../examples/pythonrobotics_regression.py) · [Pinned upstream A* source](https://github.com/AtsushiSakai/PythonRobotics/blob/ef64608ceb0012f2a0b3d532fddc80243e807cfa/PathPlanning/AStar/a_star.py) · [Open both measured failures](https://cloudmold.github.io/simtrail-robotics/regression/pythonrobotics/)
+
 ## Use the gate in CI
 
 1. Freeze a baseline capture in a known-good checkout. The case matrix uses stable case IDs, prompt, seed, robot and planner. A capture stores each complete recording and its digest. Retain the baseline as a build artifact.
