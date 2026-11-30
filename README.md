@@ -10,6 +10,8 @@ Give different robots the same mission and find out what actually works. SimTrai
 
 Try seed 7. The direct rover drives into the first barrier. Switch to A* to see a route around it, then to Q-learning to see what a policy learned from rewards. Switch the body to a wider rover or a quadruped and inspect the measured path and contacts. On the public site, the timeline plays real recorded runs. The local lab runs new instructions, seeds and experiments.
 
+On Go2, all 96 learned-policy probes passed in the training grid. The simulated quadruped still stopped after the second destination when its measured pose left the grid's clearance margin. A* finished the same three-stop mission in 43.24 simulated seconds. [Compare both results](docs/benchmark.md#why-publish-a-failed-learned-run).
+
 ## Who this is for
 
 | If you are… | Start with this experiment | What you can take away |

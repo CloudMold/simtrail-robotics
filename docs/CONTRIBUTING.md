@@ -2,6 +2,8 @@
 
 Run `sh scripts/check.sh` for the default CPU test suite and a command-line record/verification smoke test. To include the real quadruped test, install the Go2 extra and fetch the pinned files first, then run `uv run --extra dev --extra go2 python -m pytest`.
 
+The public demo serves only the tracked `simtrail/web` directory from the `gh-pages` branch. After a reviewed web change on `main`, maintainers can republish that directory with `git subtree push --prefix simtrail/web origin gh-pages`. Refresh example JSON with the command in the [benchmark guide](benchmark.md) whenever a change affects measured results.
+
 A useful contribution gives someone else an experiment they can run. A teacher might contribute a mission that illustrates a planning mistake. A robot builder might contribute an adapter and the same mission on a second body. A developer might contribute a better controller and the evidence that it helps.
 
 ## Run the default experiment
