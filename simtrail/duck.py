@@ -193,11 +193,21 @@ def trial(model, actor, speed, delay):
 
 
 def _run_trial(
-    model, actor, speed, delay, *, command=None, imu_filter=None, record_motion=False
+    model,
+    actor,
+    speed,
+    delay,
+    *,
+    command=None,
+    imu_filter=None,
+    record_motion=False,
+    instrumentation=None,
 ):
     """Shared physical loop. Optional filters receive the already-delayed IMU only."""
     data = mujoco.MjData(model)
     mujoco.mj_resetDataKeyframe(model, data, model.key("home").id)
+    if instrumentation is not None:
+        instrumentation.initialize(model, data)
     mujoco.mj_forward(model, data)
     rest = data.ctrl.copy()
     targets = rest.copy()
@@ -251,7 +261,9 @@ def _run_trial(
         )
 
     frames.append(frame(0, measure()[0]))
-    for tick in range(1, DURATION * CONTROL_HZ + 1):
+    fixed_ticks = instrumentation.probe_ticks if instrumentation is not None else None
+    ticks = fixed_ticks if fixed_ticks is not None else DURATION * CONTROL_HZ
+    for tick in range(1, ticks + 1):
         for _ in range(10):
             mujoco.mj_step(model, data)
         mujoco.mj_forward(model, data)
@@ -268,7 +280,7 @@ def _run_trial(
         fell = tilt >= FALL_TILT or height < FALL_HEIGHT
         if tick % 5 == 0 or fell:
             frames.append(frame(t, tilt))
-        if fell:
+        if fell and fixed_ticks is None:
             fall_s = t
             break
         imu = np.concatenate(
@@ -291,6 +303,18 @@ def _run_trial(
         q = data.qpos[qadr] - rest
         dq = data.qvel[vadr] * 0.05
         delivered = samples[0]
+        if instrumentation is not None:
+            instrumentation.observe(
+                tick,
+                delivered,
+                requested,
+                q,
+                dq,
+                previous.ravel(),
+                targets - rest,
+                contacts,
+                phase,
+            )
         if imu_filter is not None:
             delivered = imu_filter(
                 delivered, requested, q, dq, previous.ravel(), contacts, phase
@@ -316,7 +340,9 @@ def _run_trial(
         targets = np.clip(
             rest + action * 0.25, targets - increment, targets + increment
         )
-        data.ctrl[:] = targets
+        data.ctrl[:] = (
+            targets if instrumentation is None else instrumentation.apply(targets, rest)
+        )
     return dict(
         speed_mps=speed,
         delay_ms=delay,

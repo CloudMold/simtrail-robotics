@@ -1,0 +1,35 @@
+{
+  "schema": "simtrail.fault-matrix/1",
+  "budget": 3,
+  "probe_order": ["stand", "crawl", "stride", "pulse", "stop_go"],
+  "shuffle_seed": 27031,
+  "illustrated_random_seed": 8432,
+  "calibration": {
+    "nuisance_seeds": [11, 23, 37, 51, 73, 97],
+    "imu_delay_ms": [40, 100, 160, 40, 100, 160],
+    "actuator_delay_ms": [20, 60, 100, 20, 60, 100],
+    "floor_friction": [0.10, 0.25, 0.40, 0.10, 0.25, 0.40]
+  },
+  "development": {
+    "nuisance_seeds": [103, 109, 127, 149],
+    "imu_delay_ms": [60, 120, 60, 120],
+    "actuator_delay_ms": [40, 80, 40, 80],
+    "floor_friction": [0.15, 0.33, 0.15, 0.33]
+  },
+  "holdout": {
+    "nuisance_seeds": [401, 443, 487, 509, 547, 601, 647, 701],
+    "imu_delay_ms": [60, 80, 120, 140, 140, 120, 80, 60],
+    "actuator_delay_ms": [40, 80, 120, 40, 80, 120, 40, 80],
+    "floor_friction": [0.13, 0.20, 0.31, 0.36, 0.36, 0.31, 0.20, 0.13]
+  },
+  "challenge": [
+    {"nuisance_seed": 811, "imu_delay_ms": 80, "actuator_delay_ms": 40},
+    {"nuisance_seed": 823, "imu_delay_ms": 120, "actuator_delay_ms": 80},
+    {"nuisance_seed": 853, "imu_delay_ms": 80, "floor_friction": 0.20},
+    {"nuisance_seed": 877, "imu_delay_ms": 140, "floor_friction": 0.31},
+    {"nuisance_seed": 883, "actuator_delay_ms": 40, "floor_friction": 0.20},
+    {"nuisance_seed": 907, "actuator_delay_ms": 80, "floor_friction": 0.13},
+    {"nuisance_seed": 919, "imu_delay_ms": 120, "actuator_delay_ms": 40, "floor_friction": 0.31},
+    {"nuisance_seed": 953, "imu_delay_ms": 80, "actuator_delay_ms": 80, "floor_friction": 0.20}
+  ]
+}

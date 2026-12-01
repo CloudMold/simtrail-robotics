@@ -1,5 +1,7 @@
 # Contributing to SimTrail
 
+For diagnosis work, freeze calibration and development choices before inspecting held-out outcomes. Compare probe policies under the same decision budget and report wrong answers, refusals and normal false alarms. New physical measurements must be producible from named sensor channels or issued commands, with explicit missing-data behavior. Run the [blind benchmark](fault-investigation.md#reproduce) or rescore its public observations to test your change.
+
 For a duck challenge, start with public, versioned inputs. Describe the one condition you will change, the control, the observation window and the failure rule. Run the full matrix, keep counterexamples, and provide a command that regenerates the measurements. Use `uv run --locked --python 3.11 --extra duck python -m simtrail.duck_check` to check the existing reference. No logs from robot owners are needed. [Duck protocol](duck-delay.md)
 
 Run `sh scripts/check.sh` for the default CPU test suite and a command-line record/verification smoke test. To include the real quadruped test, install the Go2 extra and fetch the pinned files first, then run `uv run --extra dev --extra go2 python -m pytest`.

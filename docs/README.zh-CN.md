@@ -1,8 +1,20 @@
-# SimTrail Robotics｜机器鸭一米冲刺
+# SimTrail Robotics｜机器鸭盲诊室
 
-**同一只鸭，同一份步态权重，平衡传感器都慢 160 毫秒。谁能先冲过一米线？**
+**机器鸭走不稳，到底是平衡传感器慢了、电机指令堵了，还是脚下太滑？你最多能让它做三个动作，然后决定要不要下结论。**
 
-[**看两只鸭同场起跑 →**](https://cloudmold.github.io/simtrail-robotics/duck/) · [English](../README.md) · [自己跑一次](#自己跑一次) · [完整数据](https://cloudmold.github.io/simtrail-robotics/duck/fast.json)
+[**打开一个匿名案例 →**](https://cloudmold.github.io/simtrail-robotics/detective/) · [English](../README.md) · [实验协议与复现方法](fault-investigation.md) · [看一米冲刺](https://cloudmold.github.io/simtrail-robotics/duck/)
+
+我们在 MuJoCo 里给使用公开步态的机器鸭注入故障。排障程序先选动作，再看这次动作的传感器和命令摘要，然后决定要继续试、作出判断，还是回答「证据不足」。看完证据可以揭晓实验设置。整个流程可从公开输入重新生成。
+
+**第一轮的结果有点反直觉。** 在 32 个正常或单故障留出案例中，主动挑动作答对 22 个、答错 1 个、拒判 9 个。开发集选出的最佳固定顺序答对 23 个、答错 0 个。主动策略每题平均用 2.31 个探针，固定顺序用 2.41 个。最难的是低摩擦：主动策略判对全部 8 个 IMU 延迟，却只判对 8 个低摩擦中的 1 个。第二轮我们让鸭子主动左右换重心，用两脚接地时的编码器估算足间距变化。在另一批 32 道题上，低摩擦识别从固定基线的 4/8 提升到 8/8，总体仍同为 25/32。[看专项三臂对照](slip-study.md)。[看逐题证据](fault-investigation.md) · [下载全部探针观测](../simtrail/web/detective/observations.json)
+
+**能猜中，也要检验能否修好。** 我们保留故障，另开两种行走任务，把按诊断选择补偿、完全不补偿、以及对所有案例都补偿的结果放在一起。同一套诊断软件也在 Go2 上用第二种机体的校准数据重新测试。[验修数据](../simtrail/web/detective/repairs.json) · [Go2 迁移试验](go2-diagnosis-transfer.md)
+
+[![同一换重心动作下，关节编码器重建出的双足间距；曲线间断表示此时没有测到双脚同时落地。](images/duck-footing.png)](slip-study.md)
+
+## 这次排障用到的控制器
+
+上一版的一米冲刺可以直接观察惯性观测补偿怎样影响机器鸭的真实仿真步态。[进入同场竞速](https://cloudmold.github.io/simtrail-robotics/duck/) · [本地复现](#自己跑一次)
 
 [![两只仿真机器鸭在同一把米尺上起跑。增强版在6.32秒时过一米线，原版在第5秒摔倒。](images/duck-speed.gif)](https://cloudmold.github.io/simtrail-robotics/duck/)
 
@@ -22,15 +34,15 @@
 
 ## 自己跑一次
 
-[线上赛道](https://cloudmold.github.io/simtrail-robotics/duck/)可直接查看回放、拖动时钟，读取任一时刻的实际位置。要用 CPU 从头复跑，安装 Git 和 [uv](https://docs.astral.sh/uv/getting-started/installation/) 后执行：
+[在线盲诊室](https://cloudmold.github.io/simtrail-robotics/detective/)可以直接玩。有 Git 和 [uv](https://docs.astral.sh/uv/getting-started/installation/) 的电脑可以复核同一套诊断：
 
 ```sh
 git clone https://github.com/CloudMold/simtrail-robotics.git
 cd simtrail-robotics
-uv run --locked --python 3.11 --extra duck python -m simtrail.duck_race --verify --out my-race.json
+uv run --locked --python 3.11 python -m simtrail.fault_bench --from-observations simtrail/web/detective/observations.json --verify simtrail/web/detective/benchmark.json
 ```
 
-程序从公开来源获取固定版本的文件并校验摘要，再运行两版控制器、比较发布记录。无需真机、账号或私人故障录包。要重新拟合估计器，可执行 `uv run --locked --python 3.11 --extra duck python -m simtrail.duck_fast fit --out my-observer.json`。
+上面只重算诊断。要从公开机体、权重和物理引擎重造全部观测，在 `uv run` 加上 `--extra duck`，并去掉 `--from-observations` 及其路径。要复跑冲刺实验，执行 `uv run --locked --python 3.11 --extra duck python -m simtrail.duck_race --verify`。[完整命令、盲测和修复验证协议](fault-investigation.md#reproduce)
 
 [原版传感器延迟实验](https://cloudmold.github.io/simtrail-robotics/duck/delay.html) · [导航回归工具](https://cloudmold.github.io/simtrail-robotics/regression/) · [参与贡献](CONTRIBUTING.md) · [报告问题](https://github.com/CloudMold/simtrail-robotics/issues)
 

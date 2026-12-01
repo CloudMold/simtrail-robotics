@@ -1,8 +1,20 @@
-# SimTrail Robotics · Race the robot duck
+# SimTrail Robotics · Robot Duck Detective
 
-**Same duck. Same walking brain. Same 160 ms sensor lag. Which controller gets it to one metre first?**
+**A robot duck stumbles. Is its balance sensor late, are its motors slow, or is the floor slippery? You get three experiments before you have to answer.**
 
-[**Watch the sprint →**](https://cloudmold.github.io/simtrail-robotics/duck/) · [中文](docs/README.zh-CN.md) · [Run it on CPU](#quick-start) · [All measurements](https://cloudmold.github.io/simtrail-robotics/duck/fast.json)
+[**Open a blind case →**](https://cloudmold.github.io/simtrail-robotics/detective/) · [中文](docs/README.zh-CN.md) · [Protocol and reproduction](docs/fault-investigation.md) · [Race the duck](https://cloudmold.github.io/simtrail-robotics/duck/)
+
+SimTrail runs a frozen public walking policy in MuJoCo, privately injects a fault for each trial, and lets a diagnosis algorithm choose which movement to try next. A movement reveals ten signal summaries from sensors and issued commands. Evidence can support a fault, a healthy diagnosis, or an abstention. After the verdict, the viewer reveals the injected settings. Every published observation can be regenerated from public inputs.
+
+**One surprising result:** on 32 held-out healthy or single-fault cases, active probing identified 22 correctly, made one error and abstained nine times. The best fixed sequence chosen on a separate development set identified 23 correctly with no errors. Active selection used slightly fewer probes (2.31 vs 2.41 per case). All eight IMU delays were identified, but only one of eight low-friction cases was identified. We then changed the physical probe: shifting weight and measuring relative foot separation raised traction detection from 4/8 to 8/8 on a fresh set, while overall correct diagnoses stayed at 25/32. [Read the three-arm follow-up](docs/slip-study.md). [Compare the strategies](docs/fault-investigation.md) · [Download the captured signals](simtrail/web/detective/observations.json)
+
+The next test asks whether a diagnosis helps the robot walk. On new eight-second tasks we leave the hidden fault in place and try the previously frozen inertial observer only when the diagnosis selects it. A shadow control measures what would happen if every robot got the same patch. A second adapter runs the same diagnostic software on a simulated Go2 after body-specific calibration. [Repair evidence](simtrail/web/detective/repairs.json) · [Go2 transfer test](docs/go2-diagnosis-transfer.md)
+
+[![The same weight shift on two surfaces. Foot spacing reconstructed from encoders changes faster on the lower-friction floor during this trial.](docs/images/duck-footing.png)](docs/slip-study.md)
+
+## The controller under investigation
+
+The earlier sprint experiment measures how the frozen compensation changes the duck's walking performance. [Open the one-metre sprint](https://cloudmold.github.io/simtrail-robotics/duck/) · [Run it on CPU](#quick-start)
 
 [![Measured robot duck sprint on a shared ruler. The enhanced controller reaches one metre at 6.32 s. The original falls at 5 s.](docs/images/duck-speed.gif)](https://cloudmold.github.io/simtrail-robotics/duck/)
 
@@ -22,15 +34,15 @@ Both ducks use the same public neural gait, motor limits, ground and delayed gyr
 
 ## Quick start
 
-The [public race](https://cloudmold.github.io/simtrail-robotics/duck/) replays measured poses on a shared race clock. For a fresh CPU run, install Git and [uv](https://docs.astral.sh/uv/getting-started/installation/):
+The [public lab](https://cloudmold.github.io/simtrail-robotics/detective/) works in a browser. To check the diagnoses locally with Git and [uv](https://docs.astral.sh/uv/getting-started/installation/):
 
 ```sh
 git clone https://github.com/CloudMold/simtrail-robotics.git
 cd simtrail-robotics
-uv run --locked --python 3.11 --extra duck python -m simtrail.duck_race --verify --out my-race.json
+uv run --locked --python 3.11 python -m simtrail.fault_bench --from-observations simtrail/web/detective/observations.json --verify simtrail/web/detective/benchmark.json
 ```
 
-The command downloads and checks pinned public inputs, runs both controllers and compares the result with the published data. No hardware, API key or private logs are required. To reproduce the observer fit, run `uv run --locked --python 3.11 --extra duck python -m simtrail.duck_fast fit --out my-observer.json`.
+To regenerate the physical observations as well, omit `--from-observations …` and add `--extra duck` to `uv run`. The first run fetches pinned public robot assets. To independently reproduce the sprint use `uv run --locked --python 3.11 --extra duck python -m simtrail.duck_race --verify`. [Full commands, blind protocol and intervention tests](docs/fault-investigation.md#reproduce)
 
 ## Explore and contribute
 

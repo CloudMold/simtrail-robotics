@@ -1,0 +1,637 @@
+{
+  "schema": "simtrail.go2-diagnosis/1",
+  "robot": "go2",
+  "probe_budget": 2,
+  "assets": {
+    "go2.xml": {
+      "url": "https://raw.githubusercontent.com/google-deepmind/mujoco_menagerie/79a68d43c43bf2a2b281495be4c0fe7759506db2/unitree_go2/go2.xml",
+      "sha256": "50adb09a4365293e2acdaf2010ae35a82b0f09fea18ae51806fef91e310ed04a"
+    },
+    "policy.pt": {
+      "url": "https://raw.githubusercontent.com/fan-ziqi/rl_sar/376d42c9b128f963ab08579762d5a216a976ce39/policy/go2/robot_lab/policy.pt",
+      "sha256": "9f14cb95e74ac9e5e30954da0fc0c33eaa41e337852ebed19fcee869279ade0b"
+    },
+    "menagerie.LICENSE": {
+      "url": "https://raw.githubusercontent.com/google-deepmind/mujoco_menagerie/79a68d43c43bf2a2b281495be4c0fe7759506db2/unitree_go2/LICENSE",
+      "sha256": "7e2dfda59b98e38d123f539b59ecb637ffd8908d19e09f7765884a309f010d40"
+    },
+    "rl-sar.LICENSE": {
+      "url": "https://raw.githubusercontent.com/fan-ziqi/rl_sar/376d42c9b128f963ab08579762d5a216a976ce39/LICENSE",
+      "sha256": "6c18491053290fe1bada9775674b2b14493c4f0fdeab41e013dd5d4c82461d57"
+    }
+  },
+  "versions": {
+    "mujoco": "3.3.7",
+    "numpy": "2.4.6",
+    "torch": "2.15.0"
+  },
+  "split_settings": {
+    "calibration": [
+      {
+        "label": "normal",
+        "foot_mu": null,
+        "torque_limit_nm": null,
+        "nuisance_seed": 10
+      },
+      {
+        "label": "low_friction",
+        "foot_mu": 0.045,
+        "torque_limit_nm": null,
+        "nuisance_seed": 10
+      },
+      {
+        "label": "torque_derating",
+        "foot_mu": null,
+        "torque_limit_nm": 5.0,
+        "nuisance_seed": 10
+      },
+      {
+        "label": "normal",
+        "foot_mu": null,
+        "torque_limit_nm": null,
+        "nuisance_seed": 11
+      },
+      {
+        "label": "low_friction",
+        "foot_mu": 0.12,
+        "torque_limit_nm": null,
+        "nuisance_seed": 11
+      },
+      {
+        "label": "torque_derating",
+        "foot_mu": null,
+        "torque_limit_nm": 9.0,
+        "nuisance_seed": 11
+      },
+      {
+        "label": "normal",
+        "foot_mu": null,
+        "torque_limit_nm": null,
+        "nuisance_seed": 12
+      },
+      {
+        "label": "low_friction",
+        "foot_mu": 0.2,
+        "torque_limit_nm": null,
+        "nuisance_seed": 12
+      },
+      {
+        "label": "torque_derating",
+        "foot_mu": null,
+        "torque_limit_nm": 13.0,
+        "nuisance_seed": 12
+      },
+      {
+        "label": "normal",
+        "foot_mu": null,
+        "torque_limit_nm": null,
+        "nuisance_seed": 13
+      },
+      {
+        "label": "low_friction",
+        "foot_mu": 0.045,
+        "torque_limit_nm": null,
+        "nuisance_seed": 13
+      },
+      {
+        "label": "torque_derating",
+        "foot_mu": null,
+        "torque_limit_nm": 5.0,
+        "nuisance_seed": 13
+      },
+      {
+        "label": "normal",
+        "foot_mu": null,
+        "torque_limit_nm": null,
+        "nuisance_seed": 14
+      },
+      {
+        "label": "low_friction",
+        "foot_mu": 0.12,
+        "torque_limit_nm": null,
+        "nuisance_seed": 14
+      },
+      {
+        "label": "torque_derating",
+        "foot_mu": null,
+        "torque_limit_nm": 9.0,
+        "nuisance_seed": 14
+      },
+      {
+        "label": "normal",
+        "foot_mu": null,
+        "torque_limit_nm": null,
+        "nuisance_seed": 15
+      },
+      {
+        "label": "low_friction",
+        "foot_mu": 0.2,
+        "torque_limit_nm": null,
+        "nuisance_seed": 15
+      },
+      {
+        "label": "torque_derating",
+        "foot_mu": null,
+        "torque_limit_nm": 13.0,
+        "nuisance_seed": 15
+      }
+    ],
+    "development": [
+      {
+        "label": "normal",
+        "foot_mu": null,
+        "torque_limit_nm": null,
+        "nuisance_seed": 30
+      },
+      {
+        "label": "low_friction",
+        "foot_mu": 0.065,
+        "torque_limit_nm": null,
+        "nuisance_seed": 30
+      },
+      {
+        "label": "torque_derating",
+        "foot_mu": null,
+        "torque_limit_nm": 6.0,
+        "nuisance_seed": 30
+      },
+      {
+        "label": "normal",
+        "foot_mu": null,
+        "torque_limit_nm": null,
+        "nuisance_seed": 31
+      },
+      {
+        "label": "low_friction",
+        "foot_mu": 0.14,
+        "torque_limit_nm": null,
+        "nuisance_seed": 31
+      },
+      {
+        "label": "torque_derating",
+        "foot_mu": null,
+        "torque_limit_nm": 10.0,
+        "nuisance_seed": 31
+      },
+      {
+        "label": "normal",
+        "foot_mu": null,
+        "torque_limit_nm": null,
+        "nuisance_seed": 32
+      },
+      {
+        "label": "low_friction",
+        "foot_mu": 0.19,
+        "torque_limit_nm": null,
+        "nuisance_seed": 32
+      },
+      {
+        "label": "torque_derating",
+        "foot_mu": null,
+        "torque_limit_nm": 12.0,
+        "nuisance_seed": 32
+      }
+    ]
+  },
+  "observation_seconds_per_probe": 2.4,
+  "probes": [
+    "stand",
+    "stride",
+    "turn"
+  ],
+  "features": [
+    "roll_rate_rms",
+    "pitch_rate_rms",
+    "yaw_rate_rms",
+    "joint_offset_rms",
+    "encoder_speed_rms",
+    "encoder_speed_change_rms"
+  ],
+  "fixed_order": [
+    "stand",
+    "stride"
+  ],
+  "labels": [
+    "normal",
+    "low_friction",
+    "torque_derating"
+  ],
+  "n_calibration": 18,
+  "n_development": 9,
+  "n_held_out": 18,
+  "metrics": {
+    "active": {
+      "correct": 9,
+      "wrong": 2,
+      "abstained": 7
+    },
+    "fixed": {
+      "correct": 8,
+      "wrong": 2,
+      "abstained": 8
+    },
+    "random_mean": {
+      "correct": 8.0,
+      "wrong": 1.3333333333333333,
+      "abstained": 8.666666666666666
+    }
+  },
+  "cases": [
+    {
+      "truth": "normal",
+      "foot_mu": null,
+      "torque_limit_nm": null,
+      "nuisance_seed": 50,
+      "active": {
+        "diagnosis": "unknown",
+        "reason": "ambiguous_or_budget",
+        "probes": [
+          "stride",
+          "stand"
+        ]
+      },
+      "fixed": {
+        "diagnosis": "unknown",
+        "reason": "ambiguous_or_budget",
+        "probes": [
+          "stand",
+          "stride"
+        ]
+      }
+    },
+    {
+      "truth": "low_friction",
+      "foot_mu": 0.075,
+      "torque_limit_nm": null,
+      "nuisance_seed": 50,
+      "active": {
+        "diagnosis": "low_friction",
+        "reason": "supported_signature",
+        "probes": [
+          "stride",
+          "stand"
+        ]
+      },
+      "fixed": {
+        "diagnosis": "low_friction",
+        "reason": "supported_signature",
+        "probes": [
+          "stand",
+          "stride"
+        ]
+      }
+    },
+    {
+      "truth": "torque_derating",
+      "foot_mu": null,
+      "torque_limit_nm": 7.0,
+      "nuisance_seed": 50,
+      "active": {
+        "diagnosis": "unknown",
+        "reason": "insufficient_support",
+        "probes": [
+          "stride",
+          "turn"
+        ]
+      },
+      "fixed": {
+        "diagnosis": "unknown",
+        "reason": "insufficient_support",
+        "probes": [
+          "stand",
+          "stride"
+        ]
+      }
+    },
+    {
+      "truth": "normal",
+      "foot_mu": null,
+      "torque_limit_nm": null,
+      "nuisance_seed": 51,
+      "active": {
+        "diagnosis": "normal",
+        "reason": "supported_signature",
+        "probes": [
+          "stride",
+          "stand"
+        ]
+      },
+      "fixed": {
+        "diagnosis": "normal",
+        "reason": "supported_signature",
+        "probes": [
+          "stand",
+          "stride"
+        ]
+      }
+    },
+    {
+      "truth": "low_friction",
+      "foot_mu": 0.15,
+      "torque_limit_nm": null,
+      "nuisance_seed": 51,
+      "active": {
+        "diagnosis": "unknown",
+        "reason": "ambiguous_or_budget",
+        "probes": [
+          "stride",
+          "stand"
+        ]
+      },
+      "fixed": {
+        "diagnosis": "unknown",
+        "reason": "ambiguous_or_budget",
+        "probes": [
+          "stand",
+          "stride"
+        ]
+      }
+    },
+    {
+      "truth": "torque_derating",
+      "foot_mu": null,
+      "torque_limit_nm": 10.5,
+      "nuisance_seed": 51,
+      "active": {
+        "diagnosis": "unknown",
+        "reason": "insufficient_support",
+        "probes": [
+          "stride",
+          "turn"
+        ]
+      },
+      "fixed": {
+        "diagnosis": "unknown",
+        "reason": "insufficient_support",
+        "probes": [
+          "stand",
+          "stride"
+        ]
+      }
+    },
+    {
+      "truth": "normal",
+      "foot_mu": null,
+      "torque_limit_nm": null,
+      "nuisance_seed": 52,
+      "active": {
+        "diagnosis": "normal",
+        "reason": "supported_signature",
+        "probes": [
+          "stride",
+          "stand"
+        ]
+      },
+      "fixed": {
+        "diagnosis": "normal",
+        "reason": "supported_signature",
+        "probes": [
+          "stand",
+          "stride"
+        ]
+      }
+    },
+    {
+      "truth": "low_friction",
+      "foot_mu": 0.18,
+      "torque_limit_nm": null,
+      "nuisance_seed": 52,
+      "active": {
+        "diagnosis": "low_friction",
+        "reason": "supported_signature",
+        "probes": [
+          "stride",
+          "stand"
+        ]
+      },
+      "fixed": {
+        "diagnosis": "low_friction",
+        "reason": "supported_signature",
+        "probes": [
+          "stand",
+          "stride"
+        ]
+      }
+    },
+    {
+      "truth": "torque_derating",
+      "foot_mu": null,
+      "torque_limit_nm": 11.5,
+      "nuisance_seed": 52,
+      "active": {
+        "diagnosis": "normal",
+        "reason": "supported_signature",
+        "probes": [
+          "stride",
+          "turn"
+        ]
+      },
+      "fixed": {
+        "diagnosis": "normal",
+        "reason": "supported_signature",
+        "probes": [
+          "stand",
+          "stride"
+        ]
+      }
+    },
+    {
+      "truth": "normal",
+      "foot_mu": null,
+      "torque_limit_nm": null,
+      "nuisance_seed": 53,
+      "active": {
+        "diagnosis": "normal",
+        "reason": "supported_signature",
+        "probes": [
+          "stride",
+          "stand"
+        ]
+      },
+      "fixed": {
+        "diagnosis": "normal",
+        "reason": "supported_signature",
+        "probes": [
+          "stand",
+          "stride"
+        ]
+      }
+    },
+    {
+      "truth": "low_friction",
+      "foot_mu": 0.075,
+      "torque_limit_nm": null,
+      "nuisance_seed": 53,
+      "active": {
+        "diagnosis": "low_friction",
+        "reason": "supported_signature",
+        "probes": [
+          "stride",
+          "stand"
+        ]
+      },
+      "fixed": {
+        "diagnosis": "low_friction",
+        "reason": "supported_signature",
+        "probes": [
+          "stand",
+          "stride"
+        ]
+      }
+    },
+    {
+      "truth": "torque_derating",
+      "foot_mu": null,
+      "torque_limit_nm": 7.0,
+      "nuisance_seed": 53,
+      "active": {
+        "diagnosis": "unknown",
+        "reason": "insufficient_support",
+        "probes": [
+          "stride",
+          "turn"
+        ]
+      },
+      "fixed": {
+        "diagnosis": "unknown",
+        "reason": "insufficient_support",
+        "probes": [
+          "stand",
+          "stride"
+        ]
+      }
+    },
+    {
+      "truth": "normal",
+      "foot_mu": null,
+      "torque_limit_nm": null,
+      "nuisance_seed": 54,
+      "active": {
+        "diagnosis": "normal",
+        "reason": "supported_signature",
+        "probes": [
+          "stride",
+          "stand"
+        ]
+      },
+      "fixed": {
+        "diagnosis": "normal",
+        "reason": "supported_signature",
+        "probes": [
+          "stand",
+          "stride"
+        ]
+      }
+    },
+    {
+      "truth": "low_friction",
+      "foot_mu": 0.15,
+      "torque_limit_nm": null,
+      "nuisance_seed": 54,
+      "active": {
+        "diagnosis": "unknown",
+        "reason": "ambiguous_or_budget",
+        "probes": [
+          "stride",
+          "stand"
+        ]
+      },
+      "fixed": {
+        "diagnosis": "unknown",
+        "reason": "ambiguous_or_budget",
+        "probes": [
+          "stand",
+          "stride"
+        ]
+      }
+    },
+    {
+      "truth": "torque_derating",
+      "foot_mu": null,
+      "torque_limit_nm": 10.5,
+      "nuisance_seed": 54,
+      "active": {
+        "diagnosis": "torque_derating",
+        "reason": "supported_signature",
+        "probes": [
+          "stride",
+          "turn"
+        ]
+      },
+      "fixed": {
+        "diagnosis": "unknown",
+        "reason": "ambiguous_or_budget",
+        "probes": [
+          "stand",
+          "stride"
+        ]
+      }
+    },
+    {
+      "truth": "normal",
+      "foot_mu": null,
+      "torque_limit_nm": null,
+      "nuisance_seed": 55,
+      "active": {
+        "diagnosis": "normal",
+        "reason": "supported_signature",
+        "probes": [
+          "stride",
+          "stand"
+        ]
+      },
+      "fixed": {
+        "diagnosis": "normal",
+        "reason": "supported_signature",
+        "probes": [
+          "stand",
+          "stride"
+        ]
+      }
+    },
+    {
+      "truth": "low_friction",
+      "foot_mu": 0.18,
+      "torque_limit_nm": null,
+      "nuisance_seed": 55,
+      "active": {
+        "diagnosis": "unknown",
+        "reason": "ambiguous_or_budget",
+        "probes": [
+          "stride",
+          "stand"
+        ]
+      },
+      "fixed": {
+        "diagnosis": "unknown",
+        "reason": "ambiguous_or_budget",
+        "probes": [
+          "stand",
+          "stride"
+        ]
+      }
+    },
+    {
+      "truth": "torque_derating",
+      "foot_mu": null,
+      "torque_limit_nm": 11.5,
+      "nuisance_seed": 55,
+      "active": {
+        "diagnosis": "normal",
+        "reason": "supported_signature",
+        "probes": [
+          "stride",
+          "stand"
+        ]
+      },
+      "fixed": {
+        "diagnosis": "normal",
+        "reason": "supported_signature",
+        "probes": [
+          "stand",
+          "stride"
+        ]
+      }
+    }
+  ]
+}
