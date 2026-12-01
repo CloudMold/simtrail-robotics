@@ -41,11 +41,12 @@ class StudioHandler(SimpleHTTPRequestHandler):
         if not self.valid_host():
             return self.send_json(403, {"error": "Use the local studio address."})
         if urlsplit(self.path).path == "/api/status":
-            return self.send_json(200, {"robots": available_robots(), "mode": "local"})
+            return self.send_json(200, {"robots": available_robots(), "mode": "local", "checkup": True})
         super().do_GET()
 
     def do_POST(self):
-        if urlsplit(self.path).path != "/api/run":
+        path = urlsplit(self.path).path
+        if path not in ("/api/run", "/api/checkup/evaluate"):
             return self.send_json(404, {"error": "Unknown endpoint."})
         origin = self.headers.get("Origin")
         if not self.valid_host() or (origin and origin != "http://" + self.headers["Host"]):
@@ -54,9 +55,18 @@ class StudioHandler(SimpleHTTPRequestHandler):
             return self.send_json(415, {"error": "Send a JSON object."})
         try:
             size = int(self.headers.get("Content-Length", "0"))
-            if not 1 <= size <= 4096:
-                return self.send_json(413, {"error": "Request must contain 1–4096 bytes."})
-            params = json.loads(self.rfile.read(size))
+            maximum = 2_000_000 if path == "/api/checkup/evaluate" else 4096
+            if not 1 <= size <= maximum:
+                return self.send_json(413, {"error": f"Request must contain 1–{maximum} bytes."})
+            raw = self.rfile.read(size)
+            if path == "/api/checkup/evaluate":
+                from .inspection import evaluate
+                from .intake import parse_input
+                params = parse_input(raw)
+                if not isinstance(params, dict):
+                    raise ValueError("Expected an inspection capture JSON object.")
+                return self.send_json(200, evaluate(params))
+            params = json.loads(raw)
             if not isinstance(params, dict) or "prompt" not in params or params.keys() - {"prompt", "robot", "planner", "seed"}:
                 raise ValueError("Expected prompt and optional robot, seed and planner.")
             if params.get("robot") == "go2" and "go2" not in available_robots():
@@ -67,7 +77,7 @@ class StudioHandler(SimpleHTTPRequestHandler):
                 result = run_mission(**params)
             finally:
                 RUN_SLOT.release()
-        except (ValueError, TypeError) as exc:
+        except (ValueError, TypeError, RecursionError) as exc:
             return self.send_json(422, {"error": str(exc)})
         except (RuntimeError, OSError) as exc:
             return self.send_json(503, {"error": str(exc)})

@@ -10,6 +10,8 @@ from .runner import PLANNERS, ROBOTS
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="simtrail", description="A language-to-physics robot mission lab.")
     subs = parser.add_subparsers(dest="command", required=True)
+    from .intake import configure as configure_intake
+    configure_intake(subs.add_parser("intake", help="Evaluate and archive robot first-boot inspections."))
     play = subs.add_parser("run", help="Compile a mission, run it, and write the JSON trace.")
     play.add_argument("prompt")
     play.add_argument("--seed", type=int, default=7)
@@ -35,6 +37,9 @@ def main(argv=None):
     compare.add_argument("--max-time-increase-pct", type=float, help="Maximum time increase on completed pairs.")
     args = parser.parse_args(argv)
     try:
+        if args.command == "intake":
+            from .intake import execute
+            return execute(args)
         if args.command == "suite":
             from .regression import capture_suite, compare_suites
             if args.action == "capture":

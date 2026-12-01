@@ -1,4 +1,28 @@
-# SimTrail Robotics｜机器鸭盲诊室
+# SimTrail Robotics｜机器鸭第一次上电，先拿一张体检单
+
+**装好机器鸭，右膝看起来是直的，编码器也真的读到零了吗？** 首启体检把关节、IMU 安装朝向和足底开关逐项核对，告诉你哪个部件异常、证据是什么、下一步查哪里，修完后再用同一套标准复测。
+
+[**打开机器鸭首启体检单 →**](https://cloudmold.github.io/simtrail-robotics/checkup/) · [English](../README.md) · [工位试点说明](first-boot-pilot.md) · [空白采集模板](../simtrail/web/checkup/template.json)
+
+先看合成样机 **DUCK-DEMO-002**。在独立机械零位，右膝测得 **+8.01°**。另外两个 IMU 摆位、两个足底开关状态也与治具参考不符。切到复测页，可以看到这五项恢复，原来通过的 16 项依然通过。另一台示例缺少三个测量项，体检单明确要求补采。
+
+| 谁在使用 | 现在可以做什么 |
+| --- | --- |
+| 装机用户 | 看懂右膝、惯性传感器或左右脚的实际读数，按指引核对安装与配置，然后复测。 |
+| 售后工程师 | 按序列号查看原始证据、固件、硬件修订、治具、配方和维修备注；校验测量条件后再比较修前修后。 |
+| 厂商质量工程师 | 在现有检验工位旁边试跑，用独立人工结论核对漏过的坏件、误拦的良件、待复核比例和实际节拍，保留人工放行。 |
+
+本版依据 Open Duck 作者公开的上电检查清单编写工程试点配方。展示记录是合成数据；串口只读路径经过软件和伪终端验证，真实设备兼容性、容差、节拍和质量表现需要现场验证。[上游清单](https://github.com/apirrone/Open_Duck_Mini_Runtime/blob/1d6ccf61859c3ff3f06a2d26e1456ad1404cdbce/checklist.md) · [规则、单位与限制](inspection-recipe.md)
+
+```sh
+git clone https://github.com/CloudMold/simtrail-robotics.git
+cd simtrail-robotics
+uv run --locked --python 3.11 simtrail serve
+```
+
+打开 **http://127.0.0.1:8765/checkup/** 即可在本机评估采集文件。官网可查看公开演示；有兼容工位时，再使用只读位置采集及已配置的传感器接口。[采集程序](inspection-capture.md) · [保存体检与复测历史](first-boot-pilot.md)
+
+## 机器鸭盲诊室
 
 **机器鸭走不稳，到底是平衡传感器慢了、电机指令堵了，还是脚下太滑？你最多能让它做三个动作，然后决定要不要下结论。**
 

@@ -1,0 +1,10 @@
+{
+  "schema": "simtrail.synthetic-inspection-expectations/1",
+  "description": "Independent generator ground truth. Never send this file to the inspection evaluator.",
+  "cases": {
+    "healthy": {"unit_id":"DUCK-DEMO-001","status":"PASS","failed":[],"inconclusive":[]},
+    "faulty": {"unit_id":"DUCK-DEMO-002","status":"FAIL","failed":["joint.right_knee","imu.level","imu.left_up","foot.free","foot.left"],"inconclusive":[]},
+    "repaired": {"unit_id":"DUCK-DEMO-002","status":"PASS","failed":[],"inconclusive":[]},
+    "incomplete": {"unit_id":"DUCK-DEMO-003","status":"INCONCLUSIVE","failed":[],"inconclusive":["joint.right_knee","imu.left_up","foot.both"]}
+  }
+}

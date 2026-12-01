@@ -5,7 +5,7 @@
     <script>
       const entry = new URLSearchParams(location.search);
       if (entry.get("studio") !== "nav" && !entry.has("robot") && !entry.has("planner")) {
-        const lab = new URL("detective/", location.href);
+        const lab = new URL("checkup/", location.href);
         lab.search = location.search;
         lab.hash = location.hash;
         location.replace(lab);

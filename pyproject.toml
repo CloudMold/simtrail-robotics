@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "simtrail-robotics"
-version = "0.5.0"
+version = "0.6.0"
 description = "Probe hidden robot faults, score diagnoses and test interventions in reproducible MuJoCo trials."
 readme = "README.md"
 license = "Apache-2.0"
@@ -16,6 +16,7 @@ dependencies = ["mujoco==3.3.7", "numpy>=1.26,<3"]
 dev = ["pytest>=8.3,<10"]
 go2 = ["torch>=2.6,<3"]
 duck = ["onnxruntime==1.23.2"]
+hardware = ["pyserial>=3.5,<4"]
 
 [project.scripts]
 simtrail = "simtrail.cli:main"

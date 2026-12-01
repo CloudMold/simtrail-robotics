@@ -1,0 +1,390 @@
+{
+  "schema": "simtrail.inspection-input/1",
+  "profile": "open-duck-mini-v2-fixture/1",
+  "source": null,
+  "unit_id": null,
+  "run_id": null,
+  "firmware": null,
+  "hardware_revision": null,
+  "fixture_id": null,
+  "fixture_revision": null,
+  "recorded_at": null,
+  "duration_ms": null,
+  "joints": {
+    "left_hip_yaw": {
+      "zero": {
+        "run_id": null,
+        "fixture_confirmed": false,
+        "start_ms": null,
+        "end_ms": null,
+        "samples": []
+      },
+      "positive": {
+        "run_id": null,
+        "fixture_confirmed": false,
+        "start_ms": null,
+        "end_ms": null,
+        "samples": []
+      },
+      "negative": {
+        "run_id": null,
+        "fixture_confirmed": false,
+        "start_ms": null,
+        "end_ms": null,
+        "samples": []
+      }
+    },
+    "left_hip_roll": {
+      "zero": {
+        "run_id": null,
+        "fixture_confirmed": false,
+        "start_ms": null,
+        "end_ms": null,
+        "samples": []
+      },
+      "positive": {
+        "run_id": null,
+        "fixture_confirmed": false,
+        "start_ms": null,
+        "end_ms": null,
+        "samples": []
+      },
+      "negative": {
+        "run_id": null,
+        "fixture_confirmed": false,
+        "start_ms": null,
+        "end_ms": null,
+        "samples": []
+      }
+    },
+    "left_hip_pitch": {
+      "zero": {
+        "run_id": null,
+        "fixture_confirmed": false,
+        "start_ms": null,
+        "end_ms": null,
+        "samples": []
+      },
+      "positive": {
+        "run_id": null,
+        "fixture_confirmed": false,
+        "start_ms": null,
+        "end_ms": null,
+        "samples": []
+      },
+      "negative": {
+        "run_id": null,
+        "fixture_confirmed": false,
+        "start_ms": null,
+        "end_ms": null,
+        "samples": []
+      }
+    },
+    "left_knee": {
+      "zero": {
+        "run_id": null,
+        "fixture_confirmed": false,
+        "start_ms": null,
+        "end_ms": null,
+        "samples": []
+      },
+      "positive": {
+        "run_id": null,
+        "fixture_confirmed": false,
+        "start_ms": null,
+        "end_ms": null,
+        "samples": []
+      },
+      "negative": {
+        "run_id": null,
+        "fixture_confirmed": false,
+        "start_ms": null,
+        "end_ms": null,
+        "samples": []
+      }
+    },
+    "left_ankle": {
+      "zero": {
+        "run_id": null,
+        "fixture_confirmed": false,
+        "start_ms": null,
+        "end_ms": null,
+        "samples": []
+      },
+      "positive": {
+        "run_id": null,
+        "fixture_confirmed": false,
+        "start_ms": null,
+        "end_ms": null,
+        "samples": []
+      },
+      "negative": {
+        "run_id": null,
+        "fixture_confirmed": false,
+        "start_ms": null,
+        "end_ms": null,
+        "samples": []
+      }
+    },
+    "neck_pitch": {
+      "zero": {
+        "run_id": null,
+        "fixture_confirmed": false,
+        "start_ms": null,
+        "end_ms": null,
+        "samples": []
+      },
+      "positive": {
+        "run_id": null,
+        "fixture_confirmed": false,
+        "start_ms": null,
+        "end_ms": null,
+        "samples": []
+      },
+      "negative": {
+        "run_id": null,
+        "fixture_confirmed": false,
+        "start_ms": null,
+        "end_ms": null,
+        "samples": []
+      }
+    },
+    "head_pitch": {
+      "zero": {
+        "run_id": null,
+        "fixture_confirmed": false,
+        "start_ms": null,
+        "end_ms": null,
+        "samples": []
+      },
+      "positive": {
+        "run_id": null,
+        "fixture_confirmed": false,
+        "start_ms": null,
+        "end_ms": null,
+        "samples": []
+      },
+      "negative": {
+        "run_id": null,
+        "fixture_confirmed": false,
+        "start_ms": null,
+        "end_ms": null,
+        "samples": []
+      }
+    },
+    "head_yaw": {
+      "zero": {
+        "run_id": null,
+        "fixture_confirmed": false,
+        "start_ms": null,
+        "end_ms": null,
+        "samples": []
+      },
+      "positive": {
+        "run_id": null,
+        "fixture_confirmed": false,
+        "start_ms": null,
+        "end_ms": null,
+        "samples": []
+      },
+      "negative": {
+        "run_id": null,
+        "fixture_confirmed": false,
+        "start_ms": null,
+        "end_ms": null,
+        "samples": []
+      }
+    },
+    "head_roll": {
+      "zero": {
+        "run_id": null,
+        "fixture_confirmed": false,
+        "start_ms": null,
+        "end_ms": null,
+        "samples": []
+      },
+      "positive": {
+        "run_id": null,
+        "fixture_confirmed": false,
+        "start_ms": null,
+        "end_ms": null,
+        "samples": []
+      },
+      "negative": {
+        "run_id": null,
+        "fixture_confirmed": false,
+        "start_ms": null,
+        "end_ms": null,
+        "samples": []
+      }
+    },
+    "right_hip_yaw": {
+      "zero": {
+        "run_id": null,
+        "fixture_confirmed": false,
+        "start_ms": null,
+        "end_ms": null,
+        "samples": []
+      },
+      "positive": {
+        "run_id": null,
+        "fixture_confirmed": false,
+        "start_ms": null,
+        "end_ms": null,
+        "samples": []
+      },
+      "negative": {
+        "run_id": null,
+        "fixture_confirmed": false,
+        "start_ms": null,
+        "end_ms": null,
+        "samples": []
+      }
+    },
+    "right_hip_roll": {
+      "zero": {
+        "run_id": null,
+        "fixture_confirmed": false,
+        "start_ms": null,
+        "end_ms": null,
+        "samples": []
+      },
+      "positive": {
+        "run_id": null,
+        "fixture_confirmed": false,
+        "start_ms": null,
+        "end_ms": null,
+        "samples": []
+      },
+      "negative": {
+        "run_id": null,
+        "fixture_confirmed": false,
+        "start_ms": null,
+        "end_ms": null,
+        "samples": []
+      }
+    },
+    "right_hip_pitch": {
+      "zero": {
+        "run_id": null,
+        "fixture_confirmed": false,
+        "start_ms": null,
+        "end_ms": null,
+        "samples": []
+      },
+      "positive": {
+        "run_id": null,
+        "fixture_confirmed": false,
+        "start_ms": null,
+        "end_ms": null,
+        "samples": []
+      },
+      "negative": {
+        "run_id": null,
+        "fixture_confirmed": false,
+        "start_ms": null,
+        "end_ms": null,
+        "samples": []
+      }
+    },
+    "right_knee": {
+      "zero": {
+        "run_id": null,
+        "fixture_confirmed": false,
+        "start_ms": null,
+        "end_ms": null,
+        "samples": []
+      },
+      "positive": {
+        "run_id": null,
+        "fixture_confirmed": false,
+        "start_ms": null,
+        "end_ms": null,
+        "samples": []
+      },
+      "negative": {
+        "run_id": null,
+        "fixture_confirmed": false,
+        "start_ms": null,
+        "end_ms": null,
+        "samples": []
+      }
+    },
+    "right_ankle": {
+      "zero": {
+        "run_id": null,
+        "fixture_confirmed": false,
+        "start_ms": null,
+        "end_ms": null,
+        "samples": []
+      },
+      "positive": {
+        "run_id": null,
+        "fixture_confirmed": false,
+        "start_ms": null,
+        "end_ms": null,
+        "samples": []
+      },
+      "negative": {
+        "run_id": null,
+        "fixture_confirmed": false,
+        "start_ms": null,
+        "end_ms": null,
+        "samples": []
+      }
+    }
+  },
+  "imu": {
+    "level": {
+      "run_id": null,
+      "fixture_confirmed": false,
+      "start_ms": null,
+      "end_ms": null,
+      "samples": []
+    },
+    "nose_up": {
+      "run_id": null,
+      "fixture_confirmed": false,
+      "start_ms": null,
+      "end_ms": null,
+      "samples": []
+    },
+    "left_up": {
+      "run_id": null,
+      "fixture_confirmed": false,
+      "start_ms": null,
+      "end_ms": null,
+      "samples": []
+    }
+  },
+  "feet": {
+    "free": {
+      "run_id": null,
+      "fixture_confirmed": false,
+      "start_ms": null,
+      "end_ms": null,
+      "samples": []
+    },
+    "left": {
+      "run_id": null,
+      "fixture_confirmed": false,
+      "start_ms": null,
+      "end_ms": null,
+      "samples": []
+    },
+    "right": {
+      "run_id": null,
+      "fixture_confirmed": false,
+      "start_ms": null,
+      "end_ms": null,
+      "samples": []
+    },
+    "both": {
+      "run_id": null,
+      "fixture_confirmed": false,
+      "start_ms": null,
+      "end_ms": null,
+      "samples": []
+    }
+  }
+}

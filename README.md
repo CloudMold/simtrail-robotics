@@ -1,4 +1,22 @@
-# SimTrail Robotics · Robot Duck Detective
+# SimTrail Robotics · First power-on for a robot duck
+
+**Your robot duck is assembled. Is the right knee really at zero, is the IMU facing the right way, and do both foot switches respond?** SimTrail turns those three questions into a serial-numbered inspection card with expected readings, observed values, actions to try and a comparable retest.
+
+[**Open the first-boot card →**](https://cloudmold.github.io/simtrail-robotics/checkup/) · [中文](docs/README.zh-CN.md) · [Bench and factory pilot guide](docs/first-boot-pilot.md) · [Blank capture form](simtrail/web/checkup/template.json)
+
+Try the fictional unit **DUCK-DEMO-002**. Its right knee reads **+8.01°** at the independent neutral reference. Two IMU poses and two switch states also fail. Open its retest: all five findings cleared, with the other 16 checks still passing. A separate incomplete example shows how the station handles a missing pose instead of assuming it passed. The samples validate the software workflow; no physical production performance is claimed.
+
+**For a builder**, the card explains what to check next. **For support**, raw evidence, firmware, jig and immutable retest links live in one local SQLite history. **For a manufacturer**, first-pass results can be compared with existing manual inspection in shadow mode before the station has authority to release units. The pilot recipe covers static joint position and signed travel, accelerometer orientation and switch states. Dynamic load, endurance and functional safety need their own validation. [Origin of the checklist](https://github.com/apirrone/Open_Duck_Mini_Runtime/blob/1d6ccf61859c3ff3f06a2d26e1456ad1404cdbce/checklist.md) · [Measurement contract](docs/inspection-recipe.md)
+
+```sh
+git clone https://github.com/CloudMold/simtrail-robotics.git
+cd simtrail-robotics
+uv run --locked --python 3.11 simtrail serve
+```
+
+Open **http://127.0.0.1:8765/checkup/**. A compatible station can use a read-only position acquisition path and supply independently posed IMU and switch evidence. The public viewer contains synthetic sample units. [Read-only capture](docs/inspection-capture.md) · [Save, retest and review a batch](docs/first-boot-pilot.md)
+
+## Robot Duck Detective
 
 **A robot duck stumbles. Is its balance sensor late, are its motors slow, or is the floor slippery? You get three experiments before you have to answer.**
 

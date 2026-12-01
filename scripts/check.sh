@@ -16,3 +16,4 @@ uv run --no-sync simtrail suite compare "$record_dir/v2" "$record_dir/v1" --out 
 test "$gate_code" -eq 1
 uv run --no-sync python -m simtrail.fault_bench --from-observations simtrail/web/detective/observations.json --verify simtrail/web/detective/benchmark.json > /dev/null
 uv run --no-sync python -m simtrail.slip_study --from-observations simtrail/web/detective/slip-observations.json --verify simtrail/web/detective/slip.json > /dev/null
+uv run --no-sync python scripts/refresh_checkup.py --verify

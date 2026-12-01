@@ -20,7 +20,7 @@ def _dimensions(run):
         if all(type(v) in (float, int) and math.isfinite(v) and v >= 0 for v in sizes):
             return (*sizes, "recorded tracking parameters")
         return None
-    if run.get("version") in ("0.1.0", "0.2.0", "0.3.0", "0.4.0", __version__):
+    if run.get("version") in ("0.1.0", "0.2.0", "0.3.0", "0.4.0", "0.5.0", __version__):
         return (_PROFILE_RADII[robot], 0.07, "built-in profile for " + run["version"])
     return None
 

@@ -37,3 +37,23 @@ def test_local_trial_and_cross_origin_rejection(studio):
     assert record["metrics"]["reason"] == "collision"
     assert len(record["fingerprint"]) == 64
     conn.close()
+
+
+def test_local_checkup_evaluates_original_capture_and_refuses_duplicate_keys(studio):
+    conn = HTTPConnection("127.0.0.1", studio, timeout=10)
+    path = "/api/checkup/evaluate"
+    headers = {"Content-Type": "application/json"}
+    sample = (WEB / "checkup" / "samples" / "faulty.json").read_bytes()
+    for raw, extra, expected in (
+        (sample, {"Origin": "https://example.org"}, 403),
+        (b'{"unit_id":"a","unit_id":"b"}', {}, 422),
+        (sample, {}, 200),
+    ):
+        conn.request("POST", path, raw, headers | extra)
+        response = conn.getresponse()
+        assert response.status == expected
+        data = json.load(response)
+        if expected == 200:
+            assert data["source"] == "synthetic" and data["status"] == "FAIL"
+            assert any(c["id"] == "joint.right_knee" and c["status"] == "FAIL" for c in data["checks"])
+    conn.close()

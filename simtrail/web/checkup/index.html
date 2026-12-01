@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#f6f4ec" />
+    <meta
+      name="description"
+      content="First-boot inspection for an Open Duck Mini. Inspect joint alignment, inertial sensor orientation and foot switches, then compare a documented retest."
+    />
+    <title>机器鸭首启体检单 · SimTrail</title>
+    <link rel="icon" href="../mark.svg" />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <header>
+      <nav class="wrap">
+        <a class="brand" href="../"
+          ><img src="../mark.svg" alt="" width="27" height="27" />SimTrail</a
+        >
+        <div class="links">
+          <a href="../detective/" data-i="detective">盲诊室</a
+          ><a href="https://github.com/CloudMold/simtrail-robotics">GitHub ↗</a
+          ><button id="lang" type="button">English</button>
+        </div>
+      </nav>
+    </header>
+    <main class="wrap">
+      <div class="intro">
+        <h1 data-i="title">机器鸭首启体检单</h1>
+        <p data-i="intro">
+          上电后先检查关节、惯性传感器和足底开关，再用相同项目核对修正效果。
+        </p>
+      </div>
+      <div class="toolbar">
+        <label for="case"
+          ><span data-i="choose">选择演示记录</span
+          ><select id="case" disabled></select
+        ></label>
+        <div class="actions">
+          <label class="file-button"
+            ><span data-i="import">打开本地 JSON</span
+            ><input type="file" id="file" accept=".json,application/json"
+          /></label>
+          <button type="button" id="export" disabled data-i="download">
+            导出报告 ↓
+          </button>
+        </div>
+      </div>
+      <p class="message" id="message" role="status" aria-live="polite"></p>
+      <section id="pending" hidden class="pending">
+        <strong id="pending-name"></strong>
+        <p id="pending-text"></p>
+        <button type="button" class="primary" id="evaluate" data-i="evaluate">
+          在本机检查
+        </button>
+        <button type="button" id="cancel" data-i="cancel">取消</button>
+      </section>
+      <div id="work" hidden>
+        <div class="grid">
+          <aside>
+            <section class="ticket">
+              <div class="ticket-status" id="ticket-status">
+                <span class="status-dot"></span><strong id="overall"></strong>
+              </div>
+              <div class="ticket-main">
+                <div class="device">
+                  <span class="over" data-i="unit">设备序列号</span>
+                  <h2 id="serial"></h2>
+                  <span id="source" class="provenance"></span>
+                </div>
+                <dl class="facts" id="facts"></dl>
+              </div>
+              <div class="ticket-bottom">
+                <span data-i="shadow">供人工复核，不能据此自动放行。</span>
+              </div>
+            </section>
+            <p class="local-note" id="local-note"></p>
+            <a
+              class="raw"
+              data-i="protocol"
+              href="https://github.com/CloudMold/simtrail-robotics/blob/main/docs/inspection-capture.md"
+              >如何准备测量与治具 ↗</a
+            >
+          </aside>
+          <div class="right">
+            <div
+              class="phase-tabs"
+              role="group"
+              aria-label="检查记录"
+              id="phases"
+            >
+              <button
+                id="before"
+                data-i="first"
+                type="button"
+                aria-pressed="true"
+              >
+                初检
+              </button>
+              <button
+                id="after"
+                data-i="retest"
+                type="button"
+                aria-pressed="false"
+              >
+                复测
+              </button>
+            </div>
+            <section id="delta" class="delta" hidden>
+              <h2 data-i="diffTitle">修正前后</h2>
+              <p id="diff-summary"></p>
+              <div id="changes"></div>
+            </section>
+            <section class="checks">
+              <div class="section-top">
+                <h2 data-i="checklist">检查明细</h2>
+                <label
+                  ><span class="sr" data-i="filter">筛选</span
+                  ><select id="filter"></select
+                ></label>
+              </div>
+              <div id="counts" class="counts"></div>
+              <div id="checks-list"></div>
+              <a id="raw-link" class="raw" hidden data-i="raw"
+                >查看本次原始测量 ↗</a
+              >
+            </section>
+          </div>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>

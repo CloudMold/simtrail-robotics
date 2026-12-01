@@ -1,0 +1,296 @@
+"""Immutable first-boot inspections in a local SQLite database."""
+
+from contextlib import contextmanager
+from datetime import datetime, timezone
+import hashlib
+import json
+from pathlib import Path
+import sqlite3
+
+from .inspection import evaluate, recipe
+
+SCHEMA = "simtrail.inspection-record/1"
+APPLICATION_ID = int.from_bytes(b"STQI", "big")
+
+
+def _dump(value):
+    return json.dumps(
+        value,
+        ensure_ascii=False,
+        sort_keys=True,
+        separators=(",", ":"),
+        allow_nan=False,
+    )
+
+
+def _sha(value):
+    return hashlib.sha256(_dump(value).encode()).hexdigest()
+
+
+def _label(value, field):
+    if (
+        not isinstance(value, str)
+        or not value.strip()
+        or value != value.strip()
+        or not value.isprintable()
+        or len(value) > 256
+    ):
+        raise ValueError(f"Missing or invalid inspection identity: {field}")
+    return value
+
+
+def _utc(text):
+    _label(text, "recorded_at")
+    try:
+        parsed = datetime.fromisoformat(text.replace("Z", "+00:00"))
+        if parsed.tzinfo is None or "T" not in text:
+            raise ValueError
+        return parsed.astimezone(timezone.utc).isoformat(timespec="microseconds")
+    except (ValueError, OverflowError) as exc:
+        raise ValueError("recorded_at must be an offset-aware ISO timestamp.") from exc
+
+
+@contextmanager
+def _database(path, *, write=False):
+    path = Path(path)
+    if write:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        db = sqlite3.connect(path, timeout=15, isolation_level=None)
+    else:
+        if not path.is_file():
+            raise ValueError("Inspection database does not exist.")
+        db = sqlite3.connect(
+            path.resolve().as_uri() + "?mode=ro",
+            uri=True,
+            timeout=15,
+            isolation_level=None,
+        )
+    try:
+        db.execute("PRAGMA foreign_keys=ON")
+        db.execute("BEGIN IMMEDIATE" if write else "BEGIN")
+        app = db.execute("PRAGMA application_id").fetchone()[0]
+        if (
+            not app
+            and write
+            and not db.execute("SELECT 1 FROM sqlite_master LIMIT 1").fetchone()
+        ):
+            db.execute(f"PRAGMA application_id={APPLICATION_ID}")
+            db.execute("""CREATE TABLE inspections (
+                record_id TEXT PRIMARY KEY, unit_id TEXT NOT NULL, source TEXT NOT NULL,
+                run_id TEXT NOT NULL, captured_at TEXT NOT NULL, parent_id TEXT REFERENCES inspections(record_id),
+                envelope TEXT NOT NULL, UNIQUE(unit_id, source, run_id))""")
+            db.execute(
+                "CREATE INDEX by_device ON inspections(unit_id, source, captured_at)"
+            )
+            db.execute("PRAGMA user_version=1")
+        elif (
+            app != APPLICATION_ID
+            or db.execute("PRAGMA user_version").fetchone()[0] != 1
+        ):
+            raise ValueError("Unrecognized inspection database or schema version.")
+        yield db
+        db.commit()
+    finally:
+        db.close()
+
+
+def _unpack(row):
+    if row is None:
+        raise ValueError("Inspection record not found.")
+    expected, encoded = row
+    record = json.loads(encoded)
+    if expected != _sha(record):
+        raise ValueError("Stored inspection record failed its integrity check.")
+    return {"record_id": expected, **record}
+
+
+def _show(db, record_id):
+    return _unpack(
+        db.execute(
+            "SELECT record_id,envelope FROM inspections WHERE record_id=?", (record_id,)
+        ).fetchone()
+    )
+
+
+def show(db_path, record_id):
+    with _database(db_path) as db:
+        return _show(db, record_id)
+
+
+def history(db_path, unit_id, source=None):
+    with _database(db_path) as db:
+        rows = db.execute(
+            """SELECT record_id,envelope FROM inspections
+            WHERE unit_id=? AND (? IS NULL OR source=?) ORDER BY captured_at,rowid""",
+            (unit_id, source, source),
+        )
+        result = []
+        for row in rows:
+            record = _unpack(row)
+            result.append(
+                {
+                    k: record[k]
+                    for k in (
+                        "record_id",
+                        "parent_id",
+                        "kind",
+                        "captured_at",
+                        "source",
+                        "unit_id",
+                        "run_id",
+                    )
+                }
+                | {"status": record["report"]["status"]}
+            )
+        return result
+
+
+def _comparison(prior, report):
+    before = {c["id"]: c["status"] for c in prior["report"]["checks"]}
+    after = {c["id"]: c["status"] for c in report["checks"]}
+    changes = [
+        {"id": k, "before": before.get(k), "after": after.get(k)}
+        for k in sorted(before.keys() | after.keys())
+        if before.get(k) != after.get(k)
+    ]
+    return {
+        "before_record_id": prior["record_id"],
+        "before_status": prior["report"]["status"],
+        "after_status": report["status"],
+        "changes": changes,
+        "unchanged": sum(before[k] == after[k] for k in before.keys() & after.keys()),
+        "resolved": [
+            c["id"] for c in changes if c["before"] == "FAIL" and c["after"] == "PASS"
+        ],
+        "regressed": [
+            c["id"] for c in changes if c["before"] == "PASS" and c["after"] == "FAIL"
+        ],
+    }
+
+
+def save(db_path, capture, *, against=None, action_note=None):
+    """Archive once per (unit, source, run); reject conflicting reuse. Retests require a compatible prior."""
+    report = evaluate(capture)
+    if action_note is not None:
+        if against is None:
+            raise ValueError("An action note belongs to a retest.")
+        _label(action_note, "action_note")
+    if not isinstance(capture, dict):
+        raise ValueError("Capture must be a JSON object.")
+    identity = {
+        k: _label(capture.get(k), k)
+        for k in ("unit_id", "source", "profile", "firmware", "fixture_id")
+    }
+    if identity["source"] not in {"synthetic", "hardware"}:
+        raise ValueError("Unsupported evidence source.")
+    for key in ("hardware_revision", "fixture_revision"):
+        identity[key] = _label(capture[key], key) if key in capture else None
+    identity["fixture_identity_sha256"] = _sha(
+        {k: identity[k] for k in ("fixture_id", "fixture_revision")}
+    )
+    fixture_digest = capture.get("fixture_manifest_sha256")
+    if fixture_digest is not None and (
+        not isinstance(fixture_digest, str)
+        or len(fixture_digest) != 64
+        or any(c not in "0123456789abcdef" for c in fixture_digest)
+    ):
+        raise ValueError(
+            "fixture_manifest_sha256 must be a lowercase SHA-256 if supplied."
+        )
+    identity["fixture_manifest_sha256"] = fixture_digest
+    identity.update(
+        {k: _label(report.get(k), k) for k in ("recipe_sha256", "rule_version")}
+    )
+    run_id = _label(capture.get("run_id"), "run_id")
+    captured_at = _utc(capture.get("recorded_at"))
+    unit, source = identity["unit_id"], identity["source"]
+    if (
+        against is not None
+        and source == "hardware"
+        and any(identity[k] is None for k in ("hardware_revision", "fixture_revision"))
+    ):
+        raise ValueError(
+            "Hardware retests require hardware_revision and fixture_revision in both captures."
+        )
+    if against is not None and not Path(db_path).is_file():
+        raise ValueError("No baseline inspection database exists.")
+    with _database(db_path, write=True) as db:
+        existing = db.execute(
+            """SELECT record_id,envelope FROM inspections
+            WHERE unit_id=? AND source=? AND run_id=?""",
+            (unit, source, run_id),
+        ).fetchone()
+        if existing:
+            old = _unpack(existing)
+            same_link = (
+                against == old["parent_id"]
+                or against == "latest"
+                and old["kind"] == "retest"
+            )
+            if (
+                same_link
+                and old.get("action_note") == action_note
+                and _dump(old["capture"]) == _dump(capture)
+            ):
+                return old
+            raise ValueError(
+                "This run_id already has different evidence or a different parent."
+            )
+        parent = None
+        if against is not None:
+            row = db.execute(
+                """SELECT record_id,envelope FROM inspections WHERE unit_id=? AND source=?
+                                ORDER BY captured_at DESC,rowid DESC LIMIT 1""",
+                (unit, source),
+            ).fetchone()
+            if against == "latest":
+                parent = _unpack(row)
+            else:
+                parent = _show(db, against)
+            mismatch = [
+                field
+                for field in identity
+                if parent["identity"].get(field) != identity[field]
+            ]
+            if mismatch:
+                raise ValueError(
+                    f"Incompatible retest ({', '.join(mismatch)}); capture a new baseline."
+                )
+            if row is None or row[0] != parent["record_id"]:
+                raise ValueError(
+                    "Retest parent is no longer the latest inspection for this unit and source."
+                )
+            if captured_at <= parent["captured_at"]:
+                raise ValueError(
+                    "Retest evidence must have a later measurement timestamp than its parent."
+                )
+        record = {
+            "schema": SCHEMA,
+            "kind": "retest" if parent else "initial",
+            "unit_id": unit,
+            "source": source,
+            "run_id": run_id,
+            "identity": identity,
+            "recipe": recipe(),
+            "action_note": action_note,
+            "captured_at": captured_at,
+            "saved_at": datetime.now(timezone.utc).isoformat(),
+            "parent_id": parent["record_id"] if parent else None,
+            "capture": capture,
+            "report": report,
+            "comparison": _comparison(parent, report) if parent else None,
+        }
+        record_id = _sha(record)
+        db.execute(
+            "INSERT INTO inspections VALUES (?,?,?,?,?,?,?)",
+            (
+                record_id,
+                unit,
+                source,
+                run_id,
+                captured_at,
+                record["parent_id"],
+                _dump(record),
+            ),
+        )
+        return {"record_id": record_id, **record}

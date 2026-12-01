@@ -1,5 +1,7 @@
 # Contributing to SimTrail
 
+For first-boot inspection changes, include a healthy example, a known fault and a missing-evidence case. Keep fixture ground truth separate from captured readings and publish the named hardware/firmware/fixture scope. Regenerate the public cards using `uv run python scripts/refresh_checkup.py` after a change to their data or rules. Review real-device identifiers and other personal details before sharing records publicly. [Recipe](inspection-recipe.md) · [Shadow pilot](first-boot-pilot.md)
+
 For diagnosis work, freeze calibration and development choices before inspecting held-out outcomes. Compare probe policies under the same decision budget and report wrong answers, refusals and normal false alarms. New physical measurements must be producible from named sensor channels or issued commands, with explicit missing-data behavior. Run the [blind benchmark](fault-investigation.md#reproduce) or rescore its public observations to test your change.
 
 For a duck challenge, start with public, versioned inputs. Describe the one condition you will change, the control, the observation window and the failure rule. Run the full matrix, keep counterexamples, and provide a command that regenerates the measurements. Use `uv run --locked --python 3.11 --extra duck python -m simtrail.duck_check` to check the existing reference. No logs from robot owners are needed. [Duck protocol](duck-delay.md)
