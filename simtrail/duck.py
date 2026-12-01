@@ -189,6 +189,13 @@ def trial(model, actor, speed, delay):
         raise ValueError(
             "Use one of the fixed command speeds and delay levels in the sweep."
         )
+    return _run_trial(model, actor, speed, delay)
+
+
+def _run_trial(
+    model, actor, speed, delay, *, command=None, imu_filter=None, record_motion=False
+):
+    """Shared physical loop. Optional filters receive the already-delayed IMU only."""
     data = mujoco.MjData(model)
     mujoco.mj_resetDataKeyframe(model, data, model.key("home").id)
     mujoco.mj_forward(model, data)
@@ -221,6 +228,7 @@ def trial(model, actor, speed, delay):
     fall_s = None
     delay_ticks = delay * CONTROL_HZ // 1000
     samples = deque(maxlen=delay_ticks + 1)
+    motion = [{"t": 0.0, "x": 0.0}] if record_motion else None
 
     def measure():
         tilt = math.degrees(math.acos(float(np.clip(data.xmat[trunk, 8], -1, 1))))
@@ -248,6 +256,13 @@ def trial(model, actor, speed, delay):
             mujoco.mj_step(model, data)
         mujoco.mj_forward(model, data)
         t = tick / CONTROL_HZ
+        if motion is not None:
+            motion.append(
+                {
+                    "t": round(t, 3),
+                    "x": round(float(data.xpos[trunk, 0] - initial_x), 6),
+                }
+            )
         tilt, height = measure()
         max_tilt = max(tilt, max_tilt)
         fell = tilt >= FALL_TILT or height < FALL_HEIGHT
@@ -272,12 +287,20 @@ def trial(model, actor, speed, delay):
         phase = (
             (tick % 27) * 2 * math.pi / 27
         )  # upstream reference period 0.54 s at 50 Hz
+        requested = speed if command is None else command(tick)
+        q = data.qpos[qadr] - rest
+        dq = data.qvel[vadr] * 0.05
+        delivered = samples[0]
+        if imu_filter is not None:
+            delivered = imu_filter(
+                delivered, requested, q, dq, previous.ravel(), contacts, phase
+            )
         obs = np.concatenate(
             (
-                samples[0],
-                [speed, 0, 0, 0, 0, 0, 0],
-                data.qpos[qadr] - rest,
-                data.qvel[vadr] * 0.05,
+                delivered,
+                [requested, 0, 0, 0, 0, 0, 0],
+                q,
+                dq,
                 previous.ravel(),
                 targets,
                 contacts,
@@ -303,6 +326,7 @@ def trial(model, actor, speed, delay):
         forward_m=round(float(data.xpos[trunk, 0] - initial_x), 5),
         max_tilt_deg=round(max_tilt, 3),
         frames=frames,
+        **({"motion_samples": motion} if motion is not None else {}),
     )
 
 

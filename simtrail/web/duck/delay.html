@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#f8f7f2" />
+    <meta
+      name="description"
+      content="Compare measured Open Duck Mini walking trials on a shared timeline. Guess which biped loses balance, then inspect its MuJoCo telemetry."
+    />
+    <title>机器鸭平衡挑战 · SimTrail</title>
+    <link rel="icon" href="../mark.svg" />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <header>
+      <nav>
+        <a class="brand" href="./"><img src="../mark.svg" alt="" />SimTrail</a
+        ><span class="navline"></span
+        ><a class="navlink" href="./" data-i="fast">起跑挑战</a
+        ><a class="navlink" href="../regression/" data-i="gate">回归报告</a
+        ><a
+          class="navlink"
+          href="https://github.com/CloudMold/simtrail-robotics"
+          rel="noreferrer"
+          >GitHub ↗</a
+        ><button id="lang" type="button">English</button>
+      </nav>
+    </header>
+    <main>
+      <div class="intro">
+        <div>
+          <div class="model">Open Duck Mini</div>
+          <h1 data-i="title">机器鸭平衡挑战</h1>
+          <p id="deck" data-i="deck"></p>
+        </div>
+        <a
+          id="download"
+          href="trial.json"
+          download="simtrail-duck-trial.json"
+          data-i="download"
+          >下载实验数据 ↓</a
+        >
+      </div>
+      <p id="load" role="status">正在加载实验…</p>
+      <section id="experiment" hidden>
+        <div class="session">
+          <label for="velocity" data-i="command">目标前进速度</label
+          ><select id="velocity"></select>
+        </div>
+        <div class="pair" id="pair"></div>
+        <div class="transport">
+          <button type="button" id="play" aria-label="播放">▶</button>
+          <output id="time" for="timeline">0.00 s</output>
+          <input
+            id="timeline"
+            aria-label="仿真时间"
+            type="range"
+            min="0"
+            max="1"
+            step=".01"
+            value="0"
+          />
+          <span id="duration"></span
+          ><select id="speed" aria-label="回放速度">
+            <option value=".5">0.5×</option>
+            <option selected value="1">1×</option>
+            <option value="2">2×</option>
+          </select>
+        </div>
+        <section class="challenge">
+          <div class="prompt">
+            <h2 data-i="question">猜猜哪一组先失稳？</h2>
+            <p id="guessHint" data-i="guessHint">
+              两组同时起步，再用记录检验你的预测。
+            </p>
+          </div>
+          <div id="choices">
+            <button data-guess="0" type="button">A</button
+            ><button data-guess="1" type="button">B</button
+            ><button data-guess="tie" type="button" data-i="neither">
+              同时或均未跌倒</button
+            ><button id="skip" type="button" data-i="skip">直接揭晓 ↗</button>
+          </div>
+          <div id="answer" role="status" hidden></div>
+        </section>
+        <details id="sweep">
+          <summary data-i="fullGrid">查看所有速度和延迟的结果</summary>
+          <div class="scroll-table">
+            <table>
+              <caption id="tableCaption"></caption>
+              <thead id="tableHead"></thead>
+              <tbody id="tableBody"></tbody>
+            </table>
+          </div>
+        </details>
+        <details id="details">
+          <summary data-i="methods">实验方法与复现</summary>
+          <div>
+            <p id="method"></p>
+            <p id="rule"></p>
+            <div class="refs">
+              <a
+                id="source"
+                rel="noreferrer"
+                href="https://github.com/apirrone/Open_Duck_Playground"
+                data-i="modelSrc"
+                >模型来源 ↗</a
+              ><a
+                id="policy"
+                href="https://github.com/apirrone/Open_Duck_Mini"
+                data-i="policySrc"
+                >步态权重 ↗</a
+              ><a
+                id="reproduce"
+                href="https://github.com/CloudMold/simtrail-robotics/blob/main/simtrail/duck.py"
+                data-i="code"
+                >复现实验 ↗</a
+              >
+            </div>
+            <pre><code>uv run --extra duck python -m simtrail.duck fetch
+uv run --extra duck python -m simtrail.duck sweep --out trial.json</code></pre>
+          </div>
+        </details>
+      </section>
+    </main>
+    <template id="trial-card"
+      ><article class="trial">
+        <div class="card-head">
+          <b class="letter"></b>
+          <div>
+            <div class="knob"></div>
+            <select class="condition"></select>
+          </div>
+          <span class="outcome"></span>
+        </div>
+        <div class="stage">
+          <canvas class="duck" role="img"></canvas
+          ><span class="schematic"></span>
+        </div>
+        <div class="readouts">
+          <div><small class="tilt-label"></small><b class="tilt"></b></div>
+          <div><small class="dist-label"></small><b class="distance"></b></div>
+          <div><small class="height-label"></small><b class="height"></b></div>
+        </div>
+        <span class="sparkcaption"></span
+        ><canvas class="spark" role="img"></canvas></article
+    ></template>
+  </body>
+</html>

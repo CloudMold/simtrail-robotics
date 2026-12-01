@@ -58,7 +58,7 @@ def verify(record):
         raise ValueError("Rerun the trusted Python script at its recorded planner revision, then compare the two captures with 'simtrail suite compare'.")
     recorded_version = record.get("version")
     same_engine = record.get("physics") == {"engine": "mujoco", "version": version("mujoco")}
-    legacy_planners = {"0.1.0": ("astar", "direct", "qlearn"), "0.2.0": PLANNERS}
+    legacy_planners = {"0.1.0": ("astar", "direct", "qlearn"), "0.2.0": PLANNERS, "0.3.0": PLANNERS}
     legacy = isinstance(recorded_version, str) and record.get("planner") in legacy_planners.get(recorded_version, ())
     if not same_engine or (recorded_version != __version__ and not legacy):
         raise ValueError("Install the SimTrail and MuJoCo versions recorded in this file to verify it.")

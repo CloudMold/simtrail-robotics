@@ -3,125 +3,154 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="color-scheme" content="light" />
     <meta name="theme-color" content="#f8f7f2" />
     <meta
       name="description"
-      content="Compare measured Open Duck Mini walking trials on a shared timeline. Guess which biped loses balance, then inspect its MuJoCo telemetry."
+      content="Two Open Duck Mini controllers, one speed command. Compare time to the first 10 cm, sustained forward progress and balance in MuJoCo."
     />
-    <title>机器鸭平衡挑战 · SimTrail</title>
+    <title>机器鸭起跑挑战 · SimTrail</title>
     <link rel="icon" href="../mark.svg" />
     <link rel="stylesheet" href="style.css" />
-    <script type="module" src="app.js"></script>
+    <link rel="stylesheet" href="fast.css" />
+    <script type="module" src="fast.js"></script>
   </head>
   <body>
     <header>
       <nav>
         <a class="brand" href="./"><img src="../mark.svg" alt="" />SimTrail</a
-        ><span class="navline"></span
-        ><a class="navlink" href="../?studio=nav" data-i="lab">导航实验室</a
-        ><a class="navlink" href="../regression/" data-i="gate">回归报告</a
-        ><a
-          class="navlink"
+        ><span class="navline"></span>
+        <a class="navlink" href="delay.html" data-i="delayLab">延迟实验</a>
+        <a class="navlink" href="../?studio=nav" data-i="navigation"
+          >导航实验室</a
+        >
+        <a
+          class="navlink gh"
           href="https://github.com/CloudMold/simtrail-robotics"
           rel="noreferrer"
           >GitHub ↗</a
-        ><button id="lang" type="button">English</button>
+        >
+        <button id="lang" type="button">English</button>
       </nav>
     </header>
     <main>
-      <div class="intro">
+      <section class="intro">
         <div>
-          <div class="model">Open Duck Mini</div>
-          <h1 data-i="title">机器鸭平衡挑战</h1>
-          <p id="deck" data-i="deck"></p>
+          <div class="model">Open Duck Mini V2</div>
+          <h1 data-i="title">机器鸭起跑挑战</h1>
+          <p data-i="deck">
+            两只鸭收到同一条前进指令。谁先跑出 10 厘米，谁能在终场走得更远？
+          </p>
         </div>
         <a
           id="download"
-          href="trial.json"
-          download="simtrail-duck-trial.json"
+          href="fast.json"
+          download="simtrail-duck-sprint.json"
           data-i="download"
           >下载实验数据 ↓</a
         >
-      </div>
+      </section>
       <p id="load" role="status">正在加载实验…</p>
       <section id="experiment" hidden>
-        <div class="session">
-          <label for="velocity" data-i="command">目标前进速度</label
-          ><select id="velocity"></select>
+        <div class="run-set">
+          <label for="velocity" data-i="command">速度指令</label
+          ><select id="velocity"></select
+          ><span id="conditions"></span>
         </div>
         <div class="pair" id="pair"></div>
-        <div class="transport">
-          <button type="button" id="play" aria-label="播放">▶</button>
-          <output id="time" for="timeline">0.00 s</output>
-          <input
-            id="timeline"
-            aria-label="仿真时间"
-            type="range"
-            min="0"
-            max="1"
-            step=".01"
-            value="0"
-          />
-          <span id="duration"></span
-          ><select id="speed" aria-label="回放速度">
-            <option value=".5">0.5×</option>
-            <option selected value="1">1×</option>
-            <option value="2">2×</option>
-          </select>
-        </div>
-        <section class="challenge">
-          <div class="prompt">
-            <h2 data-i="question">猜猜哪一组先失稳？</h2>
-            <p id="guessHint" data-i="guessHint">
-              两组同时起步，再用记录检验你的预测。
-            </p>
+        <section class="race" aria-labelledby="race-title">
+          <div class="race-header">
+            <h2 id="race-title" data-i="race">前进距离</h2>
+            <span id="axis-label"></span>
           </div>
-          <div id="choices">
-            <button data-guess="0" type="button">A</button
-            ><button data-guess="1" type="button">B</button
-            ><button data-guess="tie" type="button" data-i="neither">
-              同时或均未跌倒</button
-            ><button id="skip" type="button" data-i="skip">直接揭晓 ↗</button>
+          <div id="lanes"></div>
+          <div class="transport">
+            <button type="button" id="play" aria-label="播放">▶</button
+            ><output id="time" for="timeline">0.00 s</output>
+            <input
+              id="timeline"
+              type="range"
+              min="0"
+              max="1"
+              step="0.01"
+              value="0"
+              aria-label="仿真时间"
+            />
+            <span id="duration"></span
+            ><select id="speed" aria-label="回放速度">
+              <option value=".5">0.5×</option>
+              <option value="1" selected>1×</option>
+              <option value="2">2×</option>
+            </select>
           </div>
-          <div id="answer" role="status" hidden></div>
         </section>
-        <details id="sweep">
-          <summary data-i="fullGrid">查看所有速度和延迟的结果</summary>
+        <section class="scoreboard" aria-labelledby="score-title">
+          <h2 id="score-title" data-i="score">这一档的成绩</h2>
           <div class="scroll-table">
             <table>
-              <caption id="tableCaption"></caption>
-              <thead id="tableHead"></thead>
-              <tbody id="tableBody"></tbody>
+              <thead>
+                <tr>
+                  <th data-i="controller">控制器</th>
+                  <th data-i="response">首达 10 cm</th>
+                  <th data-i="meter">首达 1 m</th>
+                  <th data-i="windowSpeed">全窗实效速度</th>
+                  <th data-i="ending">终止状态</th>
+                </tr>
+              </thead>
+              <tbody id="summary"></tbody>
+            </table>
+          </div>
+          <p class="footnote" id="metric-note"></p>
+        </section>
+        <section
+          class="scoreboard"
+          id="step-panel"
+          hidden
+          aria-labelledby="step-title"
+        >
+          <h2 id="step-title" data-i="stepTitle">途中加速要等多久？</h2>
+          <p id="step-task" class="footnote"></p>
+          <div class="scroll-table">
+            <table>
+              <thead>
+                <tr>
+                  <th data-i="switch">速度指令切换</th>
+                  <th data-i="switchAt">换档时刻</th>
+                  <th data-i="baseline">原控制器</th>
+                  <th data-i="candidate">增强控制器</th>
+                </tr>
+              </thead>
+              <tbody id="step-metrics"></tbody>
+            </table>
+          </div>
+        </section>
+        <details id="holdout" hidden>
+          <summary data-i="holdoutTitle">检验其他速度和延迟</summary>
+          <p id="holdout-stats" class="footnote"></p>
+          <div class="scroll-table">
+            <table>
+              <thead>
+                <tr>
+                  <th data-i="command">速度指令</th>
+                  <th data-i="lag">IMU 延迟</th>
+                  <th data-i="baseline">原控制器</th>
+                  <th data-i="candidate">增强控制器</th>
+                </tr>
+              </thead>
+              <tbody id="holdout-rows"></tbody>
             </table>
           </div>
         </details>
-        <details id="details">
-          <summary data-i="methods">实验方法与复现</summary>
+        <details>
+          <summary data-i="methods">方法与复现</summary>
           <div>
-            <p id="method"></p>
-            <p id="rule"></p>
+            <p id="protocol"></p>
             <div class="refs">
               <a
-                id="source"
-                rel="noreferrer"
-                href="https://github.com/apirrone/Open_Duck_Playground"
-                data-i="modelSrc"
-                >模型来源 ↗</a
-              ><a
-                id="policy"
-                href="https://github.com/apirrone/Open_Duck_Mini"
-                data-i="policySrc"
-                >步态权重 ↗</a
-              ><a
-                id="reproduce"
-                href="https://github.com/CloudMold/simtrail-robotics/blob/main/simtrail/duck.py"
-                data-i="code"
-                >复现实验 ↗</a
-              >
+                href="https://github.com/CloudMold/simtrail-robotics"
+                data-i="source"
+                >查看项目与复现命令 ↗</a
+              ><a href="delay.html" data-i="old">打开原版延迟实验 →</a>
             </div>
-            <pre><code>uv run --extra duck python -m simtrail.duck fetch
-uv run --extra duck python -m simtrail.duck sweep --out trial.json</code></pre>
           </div>
         </details>
       </section>
@@ -130,23 +159,20 @@ uv run --extra duck python -m simtrail.duck sweep --out trial.json</code></pre>
       ><article class="trial">
         <div class="card-head">
           <b class="letter"></b>
-          <div>
-            <div class="knob"></div>
-            <select class="condition"></select>
-          </div>
+          <h2 class="side-name"></h2>
           <span class="outcome"></span>
         </div>
         <div class="stage">
           <canvas class="duck" role="img"></canvas
           ><span class="schematic"></span>
         </div>
-        <div class="readouts">
+        <div class="sprint-readouts">
+          <div>
+            <small class="distance-label"></small><b class="distance"></b>
+          </div>
           <div><small class="tilt-label"></small><b class="tilt"></b></div>
-          <div><small class="dist-label"></small><b class="distance"></b></div>
           <div><small class="height-label"></small><b class="height"></b></div>
-        </div>
-        <span class="sparkcaption"></span
-        ><canvas class="spark" role="img"></canvas></article
+        </div></article
     ></template>
   </body>
 </html>

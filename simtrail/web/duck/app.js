@@ -2,7 +2,7 @@ import { drawDuck, drawSpark } from "./draw.js";
 
 const copy = {
   zh: {
-    lab: "导航实验室",
+    fast: "起跑挑战",
     gate: "回归报告",
     title: "机器鸭平衡挑战",
     deck: "同一只双足鸭，同一套步态策略。只把惯性传感器的读数延后，它还能走稳吗？",
@@ -58,7 +58,7 @@ const copy = {
     invalid: "数据结构无效",
   },
   en: {
-    lab: "Navigation lab",
+    fast: "Sprint challenge",
     gate: "Regression report",
     title: "Will the duck fall?",
     deck: "One biped, one walking policy. Delay its inertial sensor readings and see how long it stays upright.",
