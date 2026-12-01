@@ -1,0 +1,185 @@
+.run-set {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0 0 14px;
+  font-size: 14px;
+}
+.run-set label {
+  font-weight: 650;
+}
+.run-set select {
+  border: 1px solid #a6afa2;
+  border-radius: 5px;
+  padding: 6px;
+  background: #fffef9;
+  color: inherit;
+}
+#conditions,
+#axis-label,
+.footnote {
+  color: #546459;
+  font-size: 13px;
+}
+.side-name {
+  font-size: 19px;
+  line-height: 1.1;
+  margin: 0;
+  letter-spacing: -0.02em;
+}
+.card-head {
+  min-height: 52px;
+}
+.outcome {
+  font-variant-numeric: tabular-nums;
+}
+.sprint-readouts {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  padding: 10px 14px 12px;
+  gap: 8px;
+}
+.sprint-readouts b,
+.sprint-readouts small {
+  display: block;
+}
+.sprint-readouts b,
+.race-value {
+  font:
+    600 clamp(16px, 2vw, 23px) / 1.4 ui-monospace,
+    monospace;
+  font-variant-numeric: tabular-nums;
+}
+.race {
+  background: #fffef9;
+  border: 1px solid #c4cbc0;
+  border-radius: 9px;
+  margin-top: 15px;
+  padding: 16px 18px 0;
+}
+.race-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.race-header h2,
+.scoreboard h2 {
+  font-size: 19px;
+}
+.lane {
+  display: grid;
+  grid-template-columns: minmax(70px, 1fr) 6fr 65px;
+  gap: 10px;
+  align-items: center;
+  margin: 6px 0;
+  font-size: 13px;
+}
+.lane-track {
+  position: relative;
+  height: 15px;
+  background: #ecf0e8;
+  border-radius: 3px;
+}
+.lane-dot {
+  position: absolute;
+  top: 3px;
+  left: 0;
+  height: 9px;
+  width: 9px;
+  border-radius: 50%;
+  transform: translateX(-50%);
+  background: var(--tint);
+}
+.lane-line {
+  position: absolute;
+  top: 7px;
+  height: 2px;
+  background: var(--tint);
+}
+.lane-gate {
+  position: absolute;
+  top: 1px;
+  bottom: 1px;
+  border-left: 1px dashed #576758;
+  pointer-events: none;
+}
+.lane-meter {
+  text-align: right;
+  font:
+    600 13px/1.2 ui-monospace,
+    monospace;
+  white-space: nowrap;
+}
+.race .transport {
+  margin: 12px -18px 0;
+  border-radius: 0 0 9px 9px;
+  border: 0;
+  border-top: 1px solid #d6ddcf;
+}
+.scoreboard {
+  margin-top: 22px;
+}
+.footnote {
+  margin-top: 8px;
+}
+td.missing {
+  color: #6d7169;
+}
+td.fell {
+  color: #943d28;
+}
+@media (max-width: 720px) {
+  .run-set {
+    font-size: 12px;
+  }
+  .card-head {
+    min-height: 55px;
+  }
+  .card-head .outcome {
+    width: 100%;
+    margin-left: 0;
+    text-align: left;
+  }
+  .side-name {
+    font-size: 15px;
+  }
+  .sprint-readouts {
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    padding: 7px;
+  }
+  .sprint-readouts b {
+    font-size: 15px;
+  }
+  .sprint-readouts small {
+    font-size: 10px;
+  }
+  .sprint-readouts > div:last-child {
+    display: none;
+  }
+  .lane {
+    grid-template-columns: 70px minmax(60px, 1fr) 51px;
+    gap: 6px;
+  }
+  .race {
+    padding: 12px 10px 0;
+  }
+  .race .transport {
+    margin-left: -10px;
+    margin-right: -10px;
+  }
+  #axis-label,
+  .footnote {
+    font-size: 12px;
+  }
+}
+@media (max-width: 390px) {
+  .gh {
+    display: none;
+  }
+  .schematic {
+    font-size: 8px;
+  }
+}
