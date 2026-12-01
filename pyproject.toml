@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "simtrail-robotics"
-version = "0.2.0"
-description = "Turn a bilingual robot mission into a reproducible physics trial."
+version = "0.3.0"
+description = "Run public robot policies through reproducible physics challenges."
 readme = "README.md"
 license = "Apache-2.0"
 requires-python = ">=3.11,<3.14"
@@ -15,6 +15,7 @@ dependencies = ["mujoco==3.3.7", "numpy>=1.26,<3"]
 [project.optional-dependencies]
 dev = ["pytest>=8.3,<10"]
 go2 = ["torch>=2.6,<3"]
+duck = ["onnxruntime==1.23.2"]
 
 [project.scripts]
 simtrail = "simtrail.cli:main"

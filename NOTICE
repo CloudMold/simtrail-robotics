@@ -5,3 +5,9 @@ The two wheeled robot models, navigation courses, mission examples and applicati
 code in this distribution were created for SimTrail. Optional external Go2
 model and policy downloads retain their upstream attribution and license terms.
 See docs/GO2.md.
+
+The Open Duck Mini V2 challenge credits Antoine Pirrone and contributors for
+the publicly shared robot, walking policy and training environment. SimTrail
+provides original experiment code, simulated measurements and schematic
+artwork. Upstream model and policy files are fetched separately. Provenance
+and upstream license information are in docs/duck-delay.md.

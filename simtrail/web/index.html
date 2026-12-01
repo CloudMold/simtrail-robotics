@@ -2,6 +2,15 @@
 <html lang="zh-CN">
   <head>
     <meta charset="utf-8" />
+    <script>
+      const entry = new URLSearchParams(location.search);
+      if (entry.get("studio") !== "nav" && !entry.has("robot") && !entry.has("planner")) {
+        const duck = new URL("duck/", location.href);
+        duck.search = location.search;
+        duck.hash = location.hash;
+        location.replace(duck);
+      }
+    </script>
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="color-scheme" content="light" />
     <meta
@@ -20,6 +29,7 @@
         <a class="brand" href="./" aria-label="SimTrail"><img src="./mark.svg" alt="" />SimTrail</a>
         <span class="mast-context" data-i="lab">机器人任务实验室</span>
         <nav aria-label="Project">
+          <a class="source-link" href="./duck/" data-i="duckLab">机器鸭</a>
           <a class="source-link" href="./regression/" data-i="regressionReport">导航回归报告</a>
           <a class="source-link" href="https://github.com/CloudMold/simtrail-robotics">GitHub ↗</a>
           <button class="lang" id="lang" type="button">English</button>
