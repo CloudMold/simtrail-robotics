@@ -2,6 +2,7 @@ import { drawDuck } from "./draw.js";
 
 const words = {
   zh: {
+    detective: "盲诊室",
     delayLab: "延迟实验",
     navigation: "导航实验室",
     title: "机器鸭起跑挑战",
@@ -68,6 +69,7 @@ const words = {
       " 秒，提前跌倒也按同一时长计分。",
   },
   en: {
+    detective: "Fault lab",
     delayLab: "Delay experiment",
     navigation: "Navigation lab",
     title: "Duck sprint challenge",

@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#123c36" />
+    <meta
+      name="description"
+      content="Investigate an anonymous Open Duck Mini fault. Inspect the selected experiments, make a call, and unseal the simulated fault."
+    />
+    <link rel="icon" href="../mark.svg" />
+    <link rel="stylesheet" href="styles.css" />
+    <title>机器鸭盲诊室 · SimTrail</title>
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <header>
+      <nav>
+        <a class="brand" href="../"
+          ><img src="../mark.svg" width="28" height="28" alt="" />SimTrail</a
+        >
+        <div class="nav-right">
+          <a href="../duck/" data-i="sprint">机器鸭冲刺</a
+          ><a class="gh" href="https://github.com/CloudMold/simtrail-robotics"
+            >GitHub ↗</a
+          ><button id="lang" type="button">English</button>
+        </div>
+      </nav>
+    </header>
+    <main>
+      <section class="intro">
+        <p class="kicker">OPEN DUCK MINI V2</p>
+        <h1 data-i="title">机器鸭盲诊室</h1>
+        <p data-i="desc">
+          机器鸭走出了异常步态。跟随诊断程序做几次试验，看看你能否在揭晓前找出原因。
+        </p>
+      </section>
+      <p id="status" role="status">正在读取盲测记录…</p>
+      <div id="lab" hidden>
+        <section class="toolbar" aria-label="Case selection">
+          <label
+            ><span data-i="caseLabel">匿名案例</span
+            ><select id="case"></select
+          ></label>
+          <label
+            ><span data-i="methodLabel">排查方式</span
+            ><select id="method"></select
+          ></label>
+          <a
+            class="data-link"
+            href="benchmark.json"
+            download="simtrail-diagnosis.json"
+            data-i="download"
+            >下载盲测记录 ↓</a
+          >
+        </section>
+        <div class="desk">
+          <section class="console" aria-labelledby="probe-title">
+            <div class="console-head">
+              <div>
+                <span class="eyebrow" data-i="chain">试验证据</span>
+                <h2 id="probe-title"></h2>
+              </div>
+              <svg
+                id="command-wave"
+                viewBox="0 0 180 44"
+                role="img"
+                aria-label="四秒前进指令"
+              >
+                <path
+                  d="M4 4V31H176"
+                  fill="none"
+                  stroke="#83a59b"
+                  stroke-width="1"
+                />
+                <polyline
+                  id="command-line"
+                  fill="none"
+                  stroke="#e6b975"
+                  stroke-width="2.4"
+                />
+                <g fill="#dbe7df" font-size="9" font-family="monospace">
+                  <text x="4" y="43">0 s</text>
+                  <text x="176" y="43" text-anchor="end">4 s</text>
+                </g>
+              </svg>
+              <span class="step-number" id="counter"></span>
+            </div>
+            <div class="evidence">
+              <p class="subtle" id="probe-desc"></p>
+              <p class="obs-caption" data-i="obsCaption">
+                本次实测值 · 下方为两个候选类别的参考样本
+              </p>
+              <div id="observations" class="observations"></div>
+              <div class="rank-head">
+                <h3 data-i="ranking">当前候选原因</h3>
+                <span id="score-label"></span>
+              </div>
+              <div id="ranks" class="ranks"></div>
+              <p id="rank-caption" class="fine"></p>
+            </div>
+            <div class="transport">
+              <button id="prev" class="secondary" type="button" data-i="prev">
+                上一步
+              </button>
+              <div id="progress" class="progress" aria-hidden="true"></div>
+              <button id="next" class="primary" type="button" data-i="next">
+                看下一步试验 →
+              </button>
+            </div>
+          </section>
+          <aside class="verdict">
+            <p class="eyebrow" data-i="prediction">你的判断</p>
+            <h2 data-i="which">哪一处出了问题？</h2>
+            <fieldset id="choices">
+              <legend class="sr" data-i="which">哪一处出了问题？</legend>
+            </fieldset>
+            <button
+              id="unseal"
+              class="answer-btn"
+              type="button"
+              data-i="unseal"
+            >
+              揭晓封存答案
+            </button>
+            <div id="answer" class="answer" aria-live="polite" hidden></div>
+          </aside>
+        </div>
+        <section
+          id="repair"
+          class="bench"
+          hidden
+          aria-labelledby="repair-title"
+        >
+          <div class="bench-head">
+            <h2 id="repair-title" data-i="repairTitle">
+              验修：同一故障下再走 8 秒
+            </h2>
+            <span class="subtle" id="repair-case"></span>
+          </div>
+          <p class="subtle" id="repair-action"></p>
+          <div class="table-box">
+            <table>
+              <thead id="repair-head"></thead>
+              <tbody id="repair-rows"></tbody>
+            </table>
+          </div>
+          <p class="fine" id="repair-note"></p>
+        </section>
+        <section class="bench">
+          <div class="bench-head">
+            <h2 data-i="compare">相同试验预算下，谁排查得更好？</h2>
+            <span id="budget" class="subtle"></span>
+          </div>
+          <p id="scope" class="subtle"></p>
+          <div class="table-box">
+            <table>
+              <caption class="sr" data-i="compare">
+                各诊断方法对照
+              </caption>
+              <thead id="metrics-head"></thead>
+              <tbody id="metrics"></tbody>
+            </table>
+          </div>
+          <p id="sample-note" class="fine"></p>
+        </section>
+        <section
+          class="bench"
+          id="slip-study"
+          hidden
+          aria-labelledby="slip-title"
+        >
+          <div class="bench-head">
+            <h2 id="slip-title" data-i="slipTitle">
+              为什么换个动作能查出打滑？
+            </h2>
+          </div>
+          <p class="subtle" data-i="slipIntro">
+            在另一批未调参的案例中，对比原始试验顺序、左右换重心，以及换重心时的双足几何变化。
+          </p>
+          <div class="table-box">
+            <table>
+              <caption class="sr" data-i="slipTitle">
+                低摩擦专项
+              </caption>
+              <thead id="slip-head"></thead>
+              <tbody id="slip-rows"></tbody>
+            </table>
+          </div>
+          <p class="fine" data-i="slipLimit">
+            通过编码器和足底接触估算双足相对距离变化。关注全部故障的正确数与拒判数，再判断专项收益是否值得。
+          </p>
+          <a
+            class="study-link"
+            href="https://github.com/CloudMold/simtrail-robotics/blob/main/docs/slip-study.md"
+            data-i="slipLink"
+            >实验协议和逐题记录 ↗</a
+          >
+        </section>
+        <details class="how">
+          <summary data-i="how">这些结果是怎样生成的？</summary>
+          <p data-i="howText">
+            在 MuJoCo
+            中给公开的机器鸭模型注入故障。每个试验重新运行相同机体和步态控制器，诊断器只能读取它选择的试验观测；提交判断后再用已知注入参数计分。公开网页重放这些实验记录。
+          </p>
+          <a
+            href="https://github.com/CloudMold/simtrail-robotics/blob/main/docs/fault-investigation.md"
+            data-i="source"
+            >源码与复现方法 ↗</a
+          >
+          ·
+          <a
+            href="https://github.com/CloudMold/simtrail-robotics/blob/main/docs/go2-diagnosis-transfer.md"
+            data-i="transfer"
+            >Go2 迁移试验 ↗</a
+          >
+          · <a href="../duck/" data-i="sprint">机器鸭冲刺</a>
+        </details>
+      </div>
+    </main>
+  </body>
+</html>
