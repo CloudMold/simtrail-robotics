@@ -85,3 +85,17 @@ The reader follows the current comparable records, checks the archival hashes an
 | `READY_FOR_HUMAN_REVIEW` | The frozen requirements and installed configuration have acceptable evidence for the identified unit. A responsible reviewer makes the disposition. |
 
 A successful `review` command means a report was produced; read its status. `recheck` exits 0 for an unchanged report, 1 if the archived files are intact but today's recomputation differs, and 2 for an invalid command or unverifiable snapshot. A changed result can reflect a new measurement, a missing original or an evaluator change. The old snapshot stays unchanged.
+
+## Hand a frozen snapshot to another workstation
+
+A transfer ZIP can contain the four files of a saved snapshot under `snapshot/`, a receiver-specific `stations.json`, the applicable SQLite backups, and the original files needed by the recorded checks. Use relative locations inside the package. Copy a live SQLite database with SQLite's backup interface or use a consistent closed export; an isolated main database file may omit transactions still in its write-ahead log. Keep the expected ZIP SHA-256 and snapshot receipt SHA-256 independently of the transfer.
+
+With the appropriate SimTrail installation on the receiving workstation, run the [standalone receiver script](../scripts/replay_offline_snapshot.py). It verifies the archive, extracts into a new folder and recomputes the review from there. Specify the receiving virtual environment's Python explicitly if it differs from the interpreter running the script.
+
+```sh
+python3 scripts/replay_offline_snapshot.py station-evidence.zip --out received-unit-01 \
+  --expect-zip-sha256 "$TRANSFER_SHA256" --expect-receipt-sha256 "$SNAPSHOT_SHA256" \
+  --python /path/to/receiving-environment/bin/python
+```
+
+Exit 0 means the frozen inputs and current evidence reproduce the saved review. Exit 1 retains the intact snapshot and the changed review in `current.html` and `recheck.json`. Exit 2 means the transfer, configuration or verifier could not be validated. An unchanged review can still contain an open failure or an uninspected machine. Replaying this package can only account for station records included in the export.
