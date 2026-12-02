@@ -51,11 +51,16 @@ def validate_registration(obj):
         or obj["source"] not in ("hardware", "synthetic")
         or obj["bus_id"] is not None
         and not _text(obj["bus_id"])
-        or not _integer(obj["expected_model_number"])
-        or obj["expected_model_number"] not in MODELS
+        or (
+            obj["expected_model_number"] is not None
+            and (
+                not _integer(obj["expected_model_number"])
+                or obj["expected_model_number"] not in MODELS
+            )
+        )
     ):
         raise ValueError(
-            "Register one tagged unit, fixture, run and expected XL330 model number."
+            "Identify the tagged unit, fixture and run; use a supported expected XL330 model number or null."
         )
     return dict(obj)
 
@@ -277,14 +282,22 @@ def _wire(trace, reg, pin):
             reason = "identity_conflict"
         else:
             observed_id = target
-            reason = (
-                "identity_matches"
-                if model == reg["expected_model_number"]
-                else "wrong_model"
-            )
+            if reg["expected_model_number"] is None:
+                reason = "model_requirement_pending"
+            else:
+                reason = (
+                    "identity_matches"
+                    if model == reg["expected_model_number"]
+                    else "wrong_model"
+                )
     elif read and read["reason"] not in ("no_response",):
         reason = read["reason"]
-    elif model != reg["expected_model_number"]:
+    elif reg["expected_model_number"] is None and model not in MODELS:
+        reason = "unsupported_readback_model"
+    elif (
+        reg["expected_model_number"] is not None
+        and model != reg["expected_model_number"]
+    ):
         reason = "wrong_model"
     else:
         reason = read["reason"] if read else "missing_identity_read"

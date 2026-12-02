@@ -90,6 +90,7 @@ const text = {
     servo_identity_criterion: "按隔离工位的原始应答，核对这一件舵机的型号。",
     replayed_isolated_servo: "原始收发记录复算",
     servoTarget: "本次查询地址", servoBaud: "查询波特率",
+    model_requirement_pending: "已读回单件身份，批准型号待确认", unsupported_readback_model: "已收到型号应答，该型号的控制表未核对",
     identity_matches: "有效应答的型号符合登记要求", wrong_model: "有效应答的型号与登记要求不同",
     no_response: "在观察窗口内没有收到应答", crc_mismatch: "应答校验和不符，请核对连接后重新读取",
     device_status_error: "设备返回错误状态，身份待复核", device_alert: "设备返回告警，身份待复核",
@@ -261,6 +262,7 @@ const text = {
     servo_identity_criterion: "Check this labeled servo model using its original isolated query.",
     replayed_isolated_servo: "Recomputed from original transmitted and received bytes",
     servoTarget: "Address queried", servoBaud: "Query baud rate",
+    model_requirement_pending: "Device identity read; required model pending", unsupported_readback_model: "PING model received; control table unverified",
     identity_matches: "Valid response matches the required model", wrong_model: "Valid response identifies a different model",
     no_response: "No response in the observation window", crc_mismatch: "Response checksum mismatch. Check the connection and read again.",
     device_status_error: "Device returned an error status. Repeat the identity check.", device_alert: "Device returned an alert. Repeat the identity check.",
@@ -559,7 +561,7 @@ function measurementFacts(check) {
   if (check.category === "servo_identity" && isObject(m))
     return [
       [t("dimPart"), m.part_id + " / " + m.side], [t("dimPiece"), m.piece_id], [t("dimLot"), m.lot_id],
-      [t("servoExpected"), m.expected_model_number], [t("servoObserved"), display(m.observed_model_number)],
+      [t("servoExpected"), display(m.expected_model_number)], [t("servoObserved"), display(m.observed_model_number)],
       [t("servoTarget"), m.target_id], [t("servoBaud"), m.baudrate], [t("servoAddress"), display(m.observed_id)], [t("servoFirmware"), display(m.observed_firmware_version)],
       [t("servoBranch"), m.probe_bus_id], [t("servoBus"), display(m.bus_id)],
       [t("servoReason"), t(m.reason)],

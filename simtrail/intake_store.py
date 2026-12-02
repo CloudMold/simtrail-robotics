@@ -199,6 +199,14 @@ def _servo_reading(report):
     return None
 
 
+def _identified_servo(record):
+    # A witnessed, cross-checked model remains identifying evidence before a SKU is approved.
+    return record["status"] in ("PASS", "FAIL") or (
+        record.get("reason") == "model_requirement_pending"
+        and record.get("observed_id") is not None
+    )
+
+
 def _ensure_independent_servo(db, identity, current):
     # One isolated receipt cannot identify two specimens. The bus address and
     # reply payload can legitimately be identical on different acquisitions.
@@ -244,8 +252,8 @@ def _ensure_independent_servo(db, identity, current):
             )
         if (
             old["piece_id"] == current["piece_id"]
-            and old["status"] in ("PASS", "FAIL")
-            and current["status"] in ("PASS", "FAIL")
+            and _identified_servo(old)
+            and _identified_servo(current)
             and old["observed_model_number"] != current["observed_model_number"]
         ):
             raise ValueError(

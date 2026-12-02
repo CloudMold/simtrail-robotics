@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "simtrail-robotics"
-version = "0.15.0"
+version = "0.15.1"
 description = "Probe hidden robot faults, score diagnoses and test interventions in reproducible MuJoCo trials."
 readme = "README.md"
 license = "Apache-2.0"

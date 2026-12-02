@@ -261,10 +261,19 @@ def evaluate(
         if sid in blocked:
             continue
         reason = report.get("reason")
+        inventory_only = (
+            report.get("expected_model_number") is None
+            and report.get("status") == "INCONCLUSIVE"
+            and reason == "model_requirement_pending"
+            and report.get("identity_crosscheck") == "ping_and_control_table"
+        )
         if (
             report.get("evidence_integrity") != "VERIFIED"
-            or (report.get("status"), reason)
-            not in {("PASS", "identity_matches"), ("FAIL", "wrong_model")}
+            or (
+                not inventory_only
+                and (report.get("status"), reason)
+                not in {("PASS", "identity_matches"), ("FAIL", "wrong_model")}
+            )
             or not all(
                 _sha(report.get(k))
                 for k in ("acquisition_sha256", "registration_sha256")
@@ -292,6 +301,12 @@ def evaluate(
                 "Capture independent label evidence for this piece on the isolated branch.",
             )
             continue
+        if inventory_only and row["expected_model_number"] is None:
+            issue(
+                "model_requirement_pending",
+                [sid],
+                "Retain the observed model and confirm the required variant against the approved parts list.",
+            )
         if reason == "wrong_model":
             issue(
                 "wrong_model",

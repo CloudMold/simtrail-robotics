@@ -18,6 +18,8 @@ def _table(head, rows):
 
 
 ACTIONS = {
+    "model_requirement_pending": "已读回型号、固件和地址。请从批准的物料清单确认具体型号，再进行选型验收。",
+    "unsupported_readback_model": "仅保存了 PING 型号。该型号的控制表未验证，请核对供应商记录。",
     "identity_matches": "保存本次型号、读回地址和固件版本。把此件的登记交给装配地址检查。",
     "wrong_model": "核对实物铭牌和供货记录，把与选型不符的这只单件留待处理。",
     "no_response": "检查当前隔离支路、供电、地址、波特率和返回设置。保留原始记录后重新采集。",

@@ -11,7 +11,7 @@ from .reader_cli import _json, _write_new
 def configure(parser):
     actions = parser.add_subparsers(dest="action", required=True)
     reg = actions.add_parser(
-        "register", help="Identify the actual piece, intended slot and required model."
+        "register", help="Identify the piece and slot, with an approved model or an explicit pending selection."
     )
     for field in (
         "profile",
@@ -27,8 +27,12 @@ def configure(parser):
     ):
         reg.add_argument("--" + field, required=True)
     reg.add_argument("--source", choices=("hardware", "synthetic"), required=True)
-    reg.add_argument(
-        "--expected-model-number", type=int, choices=(1190, 1200), required=True
+    selection = reg.add_mutually_exclusive_group(required=True)
+    selection.add_argument("--expected-model-number", type=int, choices=(1190, 1200))
+    selection.add_argument(
+        "--model-pending",
+        action="store_true",
+        help="Collect the tagged identity while the exact approved SKU is pending.",
     )
     reg.add_argument(
         "--planned-bus",
@@ -86,7 +90,7 @@ def configure(parser):
     wiring.add_argument(
         "--assignments",
         type=Path,
-        help="Optional per-slot JSON object with group_id, expected_primary_id or expected_baudrate.",
+        help="Optional per-slot JSON object with group_id, expected_primary_id or expected_baudrate, and a newly approved expected_model_number when it was pending.",
     )
     obs = actions.add_parser(
         "observations",
@@ -183,9 +187,22 @@ def execute(args):
                 )
             common = assembly
             overrides = extras.get(slot_id, {})
-            allowed = {"group_id", "expected_primary_id", "expected_baudrate"}
+            defaults = {
+                "expected_baudrate": None,
+                "expected_primary_id": None,
+                "group_id": None,
+            }
+            allowed = defaults.keys() | {"expected_model_number"}
             if not isinstance(overrides, dict) or set(overrides) - allowed:
                 raise ValueError("Invalid per-slot communication assignment.")
+            if "expected_model_number" in overrides:
+                approved = overrides["expected_model_number"]
+                if type(approved) is not int or approved not in (1190, 1200):
+                    raise ValueError("Select a supported approved model number.")
+                if reg["expected_model_number"] not in (None, approved):
+                    raise ValueError(
+                        "A roster assignment cannot replace an already registered model requirement."
+                    )
             slots.append(
                 {
                     "slot_id": slot_id,
@@ -200,7 +217,7 @@ def execute(args):
                             "expected_model_number",
                         )
                     },
-                    **dict.fromkeys(sorted(allowed)),
+                    **defaults,
                     **overrides,
                 }
             )
@@ -329,7 +346,11 @@ def execute(args):
             "side": reg["side"],
             "servo_policy_sha256": policy,
             "label": f"{reg['part_id']} ({reg['side']})",
-            "basis": f"Receiving registration specifies ROBOTIS model number {reg['expected_model_number']}.",
+            "basis": (
+                "Collect the device identity; the approved model number is pending."
+                if reg["expected_model_number"] is None
+                else f"Receiving registration specifies ROBOTIS model number {reg['expected_model_number']}."
+            ),
         }
         plan = {
             "schema": quality.PLAN_SCHEMA,

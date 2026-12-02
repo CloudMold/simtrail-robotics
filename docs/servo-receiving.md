@@ -48,6 +48,12 @@ Use new output filenames and retain the original trace, registration, photo and 
 | No reply, device alert, inconsistent identity, extra reply or invalid packet | Keep the raw trace and inspect the fixture setup, selected address, return settings or device-reported alert as appropriate. Repeat after the cause is understood. |
 | Wire identity established, matching physical label evidence missing | Retain the wire observations. Physical identity remains inconclusive. |
 
+## When the parts list gives only the servo family
+
+Use `servo register --model-pending` in place of `--expected-model-number` when the exact variant is awaiting approval. Use the real assembly, physical piece label, lot and run ID as usual. The probe still reads the supported XL330 identity. A matching PING and control-table read preserves the observed model number, firmware and address. The model-acceptance result remains **INCONCLUSIVE**. A PING from an unsupported model leaves the control-table ID unconfirmed.
+
+These receipts can reveal an address collision on a known planned bus before its exact model requirements are finalized. When an approved BOM supplies the model later, keep the original receipt. Freeze a new roster using a per-slot assignment, for example `{"left":{"expected_model_number":1200}}`. The new roster compares the recorded observations to that target; the original station receipt retains its original decision. Select the target and collect fresh evidence for a new approved receiving baseline. The roster helper rejects changes to a previously specified model, and the archive flags two reliable, conflicting model identities under the same tagged piece.
+
 ## Archive and check the intended assembly
 
 Freeze the receiving policy for the identified piece. The station records the actual servo firmware inside the measured finding. The host's firmware field is marked inapplicable during this isolated receipt.
