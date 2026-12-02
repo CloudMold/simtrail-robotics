@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>工位判读一致性报告 · $study</title>
+<style>
+:root { color-scheme:light; font:16px/1.5 system-ui,sans-serif; color:#172323; background:#faf9f4 }
+body { max-width:72rem; margin:auto; padding:1.5rem 3vw } section { margin:2rem 0; border-top:2px solid #335552 }
+h1,h2,h3 { line-height:1.25 } h3 { margin:1rem 0 .3rem; font-size:1rem } code { overflow-wrap:anywhere }
+table { display:block; overflow-x:auto; border-collapse:collapse; margin-bottom:.8rem }
+th,td { border-bottom:1px solid #ccd5d1; text-align:left; padding:.35rem .65rem; font-variant-numeric:tabular-nums }
+th { background:#e5eee8 } .summary { padding:.8rem 1rem; border-left:.3rem solid #335552; background:#edf2ed }
+@media print { body { padding:0;font-size:9pt } section { break-before:page } tr { break-inside:avoid } table { display:table } }
+</style>
+<main><h1>工位判读一致性报告</h1>
+<p>研究 $study · 证据来源 $source · 采集状态 $status</p>
+<p class="summary">预定 $expected 次判读，有 $scored 次可以计算时间区间。共有 $ambiguous 次无法确定是否达标，$conflict 段录像同时出现明确通过与超时的判定。</p>
+<p>同一人复读的极差和不同人读同一轮的差值，描述人工定位首帧的稳定程度。表中的时间区间计入了两帧之间事件发生时刻的不确定性。样机跨次动作的稳定性、相机时钟精度和整机质量需要另行检验。</p>
+<p>设备 $unit · 硬件 $hardware · 固件 $firmware · 治具 $fixture / $revision</p>
+<p>刺激首帧 · $stimulus<br>响应首帧 · $response<br>验收时限 · ≤ $deadline_ms ms</p>
+<p>计划 SHA-256 <code>$digest</code></p>
+$cases</main></html>

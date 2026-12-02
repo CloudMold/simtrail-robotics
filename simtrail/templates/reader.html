@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'sha256-$style_hash'; script-src 'sha256-$script_hash'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>盲读工作单 · SimTrail</title>
+  <style>$style</style>
+</head>
+<body>
+  <header><div class="wrap nav"><strong>SimTrail</strong><span id="assignment"></span><button type="button" id="language">English</button></div></header>
+  <main class="wrap">
+    <h1 data-i="title">独立判读工作单</h1>
+    <p data-i="intro">按画面记录刺激和响应首次出现在哪一帧。所有判读保存在本页，完成后导出 JSON 交给组织者。</p>
+    <section class="definitions" aria-label="事件定义">
+      <p><strong data-i="stimulus">刺激</strong><span id="stimulus-definition"></span></p>
+      <p><strong data-i="response">响应</strong><span id="response-definition"></span></p>
+    </section>
+    <section class="panel">
+      <div class="head"><h2 id="case-title" tabindex="-1"></h2><span id="case-progress"></span></div>
+      <div class="workspace">
+        <div>
+          <div class="screen"><canvas id="image" tabindex="0" aria-describedby="frame-info"></canvas></div>
+          <div class="frame-line"><output id="frame-info" for="seek"></output><span id="viewed"></span></div>
+          <input id="seek" type="range" step="1" min="0" value="0">
+          <div class="buttons"><button type="button" id="prev-frame" data-i="previousFrame">上一帧</button><button type="button" id="play"></button><button type="button" id="next-frame" data-i="nextFrame">下一帧</button></div>
+        </div>
+        <section class="marks">
+          <h3 data-i="annotations">标记首次出现的画面</h3>
+          <div class="mark"><div><b data-i="stimulus">刺激</b><output id="stimulus-choice"></output></div>
+            <button type="button" id="mark-stimulus" data-i="markFrame">标记当前帧</button><button type="button" id="unknown-stimulus" data-i="unknown">无法判读</button></div>
+          <div class="mark"><div><b data-i="response">响应</b><output id="response-choice"></output></div>
+            <button type="button" id="mark-response" data-i="markFrame">标记当前帧</button><button type="button" id="unknown-response" data-i="unknown">无法判读</button></div>
+          <p id="annotation-hint"></p>
+        </section>
+      </div>
+      <div class="foot"><button type="button" id="back-case" data-i="previousCase">上一组</button>
+        <button type="button" class="primary" id="confirm"></button></div>
+    </section>
+    <section class="panel export">
+      <div><h2 data-i="handoff">交付本轮判读</h2><p id="overall" aria-live="polite"></p></div>
+      <button type="button" class="primary" id="export" data-i="download">导出个人结果 JSON</button>
+    </section>
+    <p id="message" role="status"></p>
+  </main>
+  <script type="application/json" id="packet">$packet</script>
+  <script>$script</script>
+</body>
+</html>

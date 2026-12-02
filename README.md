@@ -26,6 +26,10 @@ uv run --locked --python 3.11 simtrail serve --plan examples/private-station/pla
 
 Open **http://127.0.0.1:8765/station/** and load `examples/private-station/before.json` for the initial inspection. Load `after.json` for the retest. Missing readings stay visible. Your private plans, traces and serial histories remain on the local workstation. [Station walkthrough](docs/local-station.md) · [Write a plan](docs/quality-plan.md) · [Audit a binary STL](docs/quality-mesh.md) · [Replay timing evidence](docs/quality-timing.md)
 
+### Would two inspectors agree?
+
+Give two people the same recorded movement in separate blind sessions. If both pick the same frame, the true onset can still lie between frames. SimTrail shows the possible timing interval, each reader’s repeat difference, and clips where one reader passes the event and another fails it. [Mark a fictional clip in your browser](https://karekin.github.io/simtrail-robotics/readers/) · [Compare the four simulated readings](https://karekin.github.io/simtrail-robotics/readers/example-report.html) · [Run an offline reader study](docs/reader-study.md)
+
 ## Robot Duck Detective
 
 **A robot duck stumbles. Is its balance sensor late, are its motors slow, or is the floor slippery? You get three experiments before you have to answer.**

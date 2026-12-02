@@ -32,6 +32,10 @@ uv run --locked --python 3.11 simtrail serve --plan examples/private-station/pla
 
 打开 **http://127.0.0.1:8765/station/**，载入 `examples/private-station/before.json` 保存初检，再载入 `after.json` 保存复测。按设备编号可回看记录。缺少原始文件、样本不足、标准待定的项目会显示「无法判定」。图纸检查和实物验收各用自己的计划，所有私有文件都保存在本机。[工位操作](local-station.md) · [验收计划格式](quality-plan.md) · [复核打印件 STL](quality-mesh.md) · [从原始事件重算响应时间](quality-timing.md)
 
+### 换个人看同一段录像，结论会变吗？
+
+两位检验员分轮独立标出刺激和首动出现的第一帧。工位对比同一人两次相差多少、换人相差多少，并列出同一段录像既被判为达标又被判为超时的情况。如果两人都选了相同的帧，报告仍会计算帧间隔带来的误差，提醒哪些临界样本需要更快的相机或独立传感器。[亲自选帧](https://karekin.github.io/simtrail-robotics/readers/) · [看四份模拟答卷如何比较](https://karekin.github.io/simtrail-robotics/readers/example-report.html) · [盲读工位操作说明](reader-study.md)
+
 ## 机器鸭盲诊室
 
 **机器鸭走不稳，到底是平衡传感器慢了、电机指令堵了，还是脚下太滑？你最多能让它做三个动作，然后决定要不要下结论。**

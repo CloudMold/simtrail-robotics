@@ -12,6 +12,10 @@ def main(argv=None):
     subs = parser.add_subparsers(dest="command", required=True)
     from .intake import configure as configure_intake
     configure_intake(subs.add_parser("intake", help="Evaluate and archive robot first-boot inspections."))
+    from .reader_cli import configure as configure_readers
+    configure_readers(subs.add_parser("readers", help="Review repeated, independent readings of the same recordings."))
+    from .quality_video import configure as configure_video
+    configure_video(subs.add_parser("video", help="Import and recheck local video frame evidence."))
     play = subs.add_parser("run", help="Compile a mission, run it, and write the JSON trace.")
     play.add_argument("prompt")
     play.add_argument("--seed", type=int, default=7)
@@ -40,6 +44,12 @@ def main(argv=None):
     compare.add_argument("--max-time-increase-pct", type=float, help="Maximum time increase on completed pairs.")
     args = parser.parse_args(argv)
     try:
+        if args.command == "video":
+            from .quality_video import execute
+            return execute(args)
+        if args.command == "readers":
+            from .reader_cli import execute
+            return execute(args)
         if args.command == "intake":
             from .intake import execute
             return execute(args)
@@ -75,5 +85,5 @@ def main(argv=None):
         return 130
     except (ValueError, OSError, RuntimeError, ImportError) as exc:
         print(f"simtrail: {exc}", file=sys.stderr)
-        return 2 if args.command == "suite" else 1
+        return 2 if args.command in ("suite", "readers", "video") else 1
     return 0
