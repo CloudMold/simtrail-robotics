@@ -210,12 +210,12 @@ def materials(root, plan):
     }
 
 
-def acquire(root, name, run_no, registration, pin):
+def acquire(root, name, run_no, registration, pin, *, x_values=None):
     plan = registration["plan"]
     when = f"2025-01-10T10:{run_no:02}:00Z"
     capture = dimensional.template(plan)
     capture.update(**SPECIMEN, run_id=registration["run_id"], recorded_at=when)
-    values = {"x": SCENARIOS[name], "y": ("14.01", "14.00"), "z": ("8.00", "7.99")}
+    values = {"x": SCENARIOS[name] if x_values is None else x_values, "y": ("14.01", "14.00"), "z": ("8.00", "7.99")}
     setups = []
     for axis_no, (axis, pair) in enumerate(values.items()):
         for repeat, value in enumerate(pair):

@@ -74,3 +74,30 @@ simtrail mesh compare-slices original.gcode candidate.gcode --out commands.json
 ```
 
 The comparator hashes the full files and compares the ordered non-comment commands, preserving motion, extrusion, temperature, speed and other recognized settings. The first differing command and its input line numbers help locate discrepancies. Prusa-style layer markers can delimit per-layer summaries. A different command spelling, print order or progress-display setting can change the result without changing printed geometry. An identical non-comment sequence says nothing about machine calibration, material or actual print quality. This command reads files locally.
+
+## Recompute an inspection criterion from the original STL
+
+A station can freeze a numerical mesh criterion against a particular digital revision. For example, a candidate expected to contain no zero-area faces can use this entry in the quality plan's `checks` array. Replace `<approved STL SHA-256>` with the independently recorded, lowercase 64-character digest of the original binary STL.
+
+```json
+{
+  "id": "surface.zero_area",
+  "kind": "numeric",
+  "label": "Zero-area triangles",
+  "basis": "Approved candidate geometry review",
+  "source": "digital-design",
+  "unit": "count",
+  "stat": "all",
+  "min_samples": 1,
+  "upper": {"value": 0, "inclusive": true},
+  "evidence_schema": "simtrail.quality-mesh/1",
+  "evidence_pointer": "/zero_area_faces",
+  "mesh_sha256": "<approved STL SHA-256>"
+}
+```
+
+In the corresponding capture observation, record `values: [0]` only if zero was actually observed. Set `evidence.ref` to the binary file, such as `parts/left-foot.stl`, relative to the station's evidence root. Set `evidence.sha256` to that same approved digest. Evaluation and archive recheck safely open that STL, recompute the audit, compare the exact single integer observation and then apply the quality plan's limit. A truthful nonzero count can therefore yield `FAIL`. A missing file, different revision, JSON summary substituted for the STL, or disagreement with the original count yields `INCONCLUSIVE`.
+
+Allowed pointers select top-level `triangle_count`, `repeated_vertex_faces` or `zero_area_faces`; edge counts can also be selected at the top level, under `/raw_edges`, or under `/raw_edges_without_self_loops`. Examples include `/boundary_edges`, `/raw_edges/non_two_incident_edges`, and `/raw_edges/self_loop_edges`. Bounds, arbitrary metadata and whole arrays cannot act as count criteria. Multiple checks on the same relative file share one audit during an evaluation. The local station accepts up to one million binary STL triangle records per file. Successful evidence is labeled `reaudited_original_stl` and remains digital-design evidence.
+
+A previous plan that selected a field in a saved JSON report still has its original JSON-field semantics. Freeze a separately versioned station plan and acquire a new baseline to upgrade a checked part to original-STL replay.

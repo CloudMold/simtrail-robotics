@@ -1,5 +1,13 @@
 # SimTrail Robotics · Find the fault. Retest the repair.
 
+**A part passed after rework. The next inspection on the same serial measured 32.23 and 32.26 mm against a 32.10 mm limit. Which record will your reviewer see?**
+
+SimTrail reopens the local station records and original evidence for one robot. Its review sheet shows the latest finding, the repair history, whether the tested pieces were installed, and who needs to resolve each open item. Try the synthetic two-station example with no installation.
+
+[**Open the current unit review →**](https://karekin.github.io/simtrail-robotics/dossier/english.html) · [Reproduce all seven cases](examples/assembly-review/README.md) · [Use your own checks](docs/assembly-dossier.md) · [中文](docs/README.zh-CN.md)
+
+## First power-on for a robot duck
+
 **Your robot duck is assembled. Is the right knee really at zero, is the IMU facing the right way, and do both foot switches respond?** SimTrail turns those three questions into a serial-numbered inspection card with expected readings, observed values, actions to try and a comparable retest.
 
 [**Open the first-boot card →**](https://karekin.github.io/simtrail-robotics/checkup/) · [中文](docs/README.zh-CN.md) · [Bench and factory pilot guide](docs/first-boot-pilot.md) · [Blank capture form](simtrail/web/checkup/template.json)

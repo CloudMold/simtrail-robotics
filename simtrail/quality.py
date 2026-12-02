@@ -6,7 +6,13 @@ from copy import deepcopy
 from statistics import fmean
 
 from .inspection import _aware_time, _digest
-from .quality_evidence import evidence_options, valid_pointer, verify_evidence
+from .quality_evidence import (
+    MESH_COUNT_POINTERS,
+    MESH_SCHEMA,
+    evidence_options,
+    valid_pointer,
+    verify_evidence,
+)
 
 PLAN_SCHEMA = "simtrail.quality-plan/1"
 INPUT_SCHEMA = "simtrail.quality-capture/1"
@@ -103,7 +109,21 @@ def _validate_rule(rule):
                 f"{ident}: reader batches require hardware or synthetic evidence and one pinned policy SHA-256."
             )
         return
-    if "evidence_schema" in rule:
+    if rule.get("evidence_schema") == MESH_SCHEMA:
+        if (
+            kind != "numeric"
+            or rule["source"] != "digital-design"
+            or rule.get("unit") != "count"
+            or rule.get("evidence_pointer") not in MESH_COUNT_POINTERS
+            or rule.get("min_samples") != 1
+            or not isinstance(rule.get("mesh_sha256"), str)
+            or not re.fullmatch("[0-9a-f]{64}", rule["mesh_sha256"])
+        ):
+            raise ValueError(
+                f"{ident}: select one digital STL count and pin its original SHA-256."
+            )
+        common = common | {"evidence_schema", "mesh_sha256"}
+    elif "evidence_schema" in rule:
         if (
             rule["evidence_schema"] != "simtrail.timing-summary/1"
             or rule["source"] == "digital-design"
@@ -277,7 +297,11 @@ def _check(rule, obs, run_id, attachment):
         and attachment.get("status") == "VERIFIED"
         and "evidence_pointer" in rule
     ):
-        provenance = "matched_attachment_json"
+        provenance = (
+            "reaudited_original_stl"
+            if attachment.get("provenance") == "reaudited_original_stl"
+            else "matched_attachment_json"
+        )
 
     def row(status, code, reason, measured=None):
         return {
@@ -325,6 +349,26 @@ def _check(rule, obs, run_id, attachment):
             "INCONCLUSIVE", "unit_mismatch", "The unit must match the plan exactly."
         )
     if not attachment or attachment.get("status") != "VERIFIED":
+        if rule.get("evidence_schema") == MESH_SCHEMA and attachment:
+            issue = attachment["reason"]
+            if issue == "mesh_count_mismatch":
+                return row(
+                    "INCONCLUSIVE",
+                    issue,
+                    f"The pinned STL produced {attachment['audited_count']} at {rule['evidence_pointer']}. The capture must contain that one integer.",
+                )
+            if issue in ("invalid_mesh_pointer_or_revision", "mesh_sha256_mismatch"):
+                return row(
+                    "INCONCLUSIVE",
+                    issue,
+                    "Use the binary STL revision pinned in the approved plan.",
+                )
+            if issue in ("missing_attachment", "invalid_binary_stl", "mesh_too_large"):
+                return row(
+                    "INCONCLUSIVE",
+                    issue,
+                    "Supply the complete pinned binary STL within the station size limit.",
+                )
         return row(
             "INCONCLUSIVE",
             "unverified_artifact",

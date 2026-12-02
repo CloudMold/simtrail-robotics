@@ -24,6 +24,8 @@ def main(argv=None):
     configure_delivery(subs.add_parser("mesh-delivery", help="Verify which parts changed in a digital delivery."))
     from .servo_cli import configure as configure_servo
     configure_servo(subs.add_parser("servo", help="Inspect isolated XL330 actuator identities and intended bus assignments."))
+    from .dossier_cli import configure as configure_dossier
+    configure_dossier(subs.add_parser("dossier", help="Prepare a whole-unit acceptance review."))
     play = subs.add_parser("run", help="Compile a mission, run it, and write the JSON trace.")
     play.add_argument("prompt")
     play.add_argument("--seed", type=int, default=7)
@@ -53,6 +55,9 @@ def main(argv=None):
     compare.add_argument("--max-time-increase-pct", type=float, help="Maximum time increase on completed pairs.")
     args = parser.parse_args(argv)
     try:
+        if args.command == "dossier":
+            from .dossier_cli import execute
+            return execute(args)
         if args.command == "servo":
             from .servo_cli import execute
             return execute(args)
@@ -106,5 +111,5 @@ def main(argv=None):
         return 130
     except (ValueError, OSError, RuntimeError, ImportError) as exc:
         print(f"simtrail: {exc}", file=sys.stderr)
-        return 2 if args.command in ("suite", "readers", "video", "dimensions", "mesh", "mesh-delivery", "servo") else 1
+        return 2 if args.command in ("suite", "readers", "video", "dimensions", "mesh", "mesh-delivery", "servo", "dossier") else 1
     return 0

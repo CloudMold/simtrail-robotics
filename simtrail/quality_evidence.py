@@ -16,6 +16,29 @@ from pathlib import Path
 
 MAX_BOUND_JSON_BYTES = 32 * 1024 * 1024
 TIMING_SCHEMA = "simtrail.timing-summary/1"
+MESH_SCHEMA = "simtrail.quality-mesh/1"
+_EDGE_COUNTS = (
+    "edge_count",
+    "boundary_edges",
+    "nonmanifold_edges",
+    "non_two_incident_edges",
+    "orientation_imbalanced_edges",
+    "two_incident_orientation_imbalanced_edges",
+)
+MESH_COUNT_POINTERS = frozenset(
+    {
+        "/triangle_count",
+        "/repeated_vertex_faces",
+        "/zero_area_faces",
+        "/raw_edges/self_loop_edges",
+        "/raw_edges/self_loop_traversals",
+    }
+    | {
+        f"{prefix}/{key}"
+        for key in _EDGE_COUNTS
+        for prefix in ("", "/raw_edges", "/raw_edges_without_self_loops")
+    }
+)
 
 
 class AttachmentError(ValueError):
@@ -227,6 +250,7 @@ def evidence_options(rules):
     return {
         "pointers": fields("evidence_pointer"),
         "schemas": fields("evidence_schema"),
+        "mesh_digests": fields("mesh_sha256"),
         "deadlines": fields("observation_ms"),
         "batch_policies": fields("batch_policy_sha256"),
         "dimensional_rules": {r["id"]: r for r in rules if r["kind"] == "dimensional"},
@@ -494,12 +518,63 @@ def _is_linked_observation(observation, evidence, capture):
     )
 
 
+def _mesh_count(root, ref, pinned_sha, observation, capture, pointer, cache):
+    from .quality_mesh import audit_stream
+
+    if (
+        capture.get("source") != "digital-design"
+        or not isinstance(observation, dict)
+        or set(observation) != {"evidence", "source", "run_id", "unit", "values"}
+        or set(observation["evidence"]) != {"ref", "sha256"}
+        or observation["source"] != "digital-design"
+        or observation["run_id"] != capture.get("run_id")
+        or observation["unit"] != "count"
+    ):
+        return None, "invalid_mesh_observation"
+    if ref not in cache:
+        try:
+            with _pinned_attachment(root, ref) as (stream, size):
+                if size > 50_000_084:
+                    raise AttachmentError("mesh_too_large")
+                header = stream.read(84)
+                if (
+                    len(header) != 84
+                    or size != 84 + int.from_bytes(header[80:84], "little") * 50
+                ):
+                    raise AttachmentError("invalid_binary_stl")
+                stream.seek(0)
+                report = audit_stream(stream)
+            cache[ref] = (report, None)
+        except AttachmentError as exc:
+            cache[ref] = (None, str(exc))
+        except (FileNotFoundError, NotADirectoryError):
+            cache[ref] = (None, "missing_attachment")
+        except (ValueError, OverflowError, OSError, RuntimeError):
+            cache[ref] = (None, "invalid_binary_stl")
+    report, error = cache[ref]
+    if error:
+        return None, error
+    if report["sha256"] != pinned_sha:
+        return None, "mesh_sha256_mismatch"
+    count = _leaf(report, pointer)
+    values = observation["values"]
+    if not (
+        isinstance(values, list)
+        and len(values) == 1
+        and type(values[0]) is int
+        and values[0] == count
+    ):
+        return count, "mesh_count_mismatch"
+    return count, "matched"
+
+
 def verify_evidence(
     capture,
     evidence_root=None,
     *,
     pointers=None,
     schemas=None,
+    mesh_digests=None,
     deadlines=None,
     batch_policies=None,
     dimensional_rules=None,
@@ -512,6 +587,7 @@ def verify_evidence(
         return {}
     pointers = pointers or {}
     schemas = schemas or {}
+    mesh_digests = mesh_digests or {}
     deadlines = deadlines or {}
     batch_policies = batch_policies or {}
     dimensional_rules = dimensional_rules or {}
@@ -520,6 +596,7 @@ def verify_evidence(
         obs["evidence"]["ref"]
         for key, obs in observations.items()
         if key in pointers
+        and schemas.get(key) != MESH_SCHEMA
         and isinstance(obs, dict)
         and isinstance(obs.get("evidence"), dict)
         and _portable_ref(obs["evidence"].get("ref"))
@@ -535,6 +612,7 @@ def verify_evidence(
     results = {}
     cache = {}
     replayed = {}
+    meshes = {}
     for check_id, observation in observations.items():
         evidence = (
             observation.get("evidence") if isinstance(observation, dict) else None
@@ -551,6 +629,7 @@ def verify_evidence(
         batch = None
         dimensions = None
         servo = None
+        mesh_count = None
         if not safe_ref:
             reason = "invalid_relative_ref"
         elif not digest:
@@ -558,9 +637,15 @@ def verify_evidence(
         elif check_id in pointers and not valid_pointer(pointers[check_id]):
             reason = "invalid_json_pointer"
         elif check_id in schemas and (
-            schemas[check_id] != TIMING_SCHEMA or check_id not in pointers
+            schemas[check_id] not in (TIMING_SCHEMA, MESH_SCHEMA)
+            or check_id not in pointers
         ):
             reason = "invalid_evidence_schema"
+        elif schemas.get(check_id) == MESH_SCHEMA and (
+            pointers.get(check_id) not in MESH_COUNT_POINTERS
+            or mesh_digests.get(check_id) != digest
+        ):
+            reason = "invalid_mesh_pointer_or_revision"
         elif check_id in deadlines and (
             schemas.get(check_id) != TIMING_SCHEMA
             or type(deadlines[check_id]) is not int
@@ -572,6 +657,10 @@ def verify_evidence(
                 "no_evidence_root"
                 if evidence_root is None
                 else "unavailable_evidence_root"
+            )
+        elif schemas.get(check_id) == MESH_SCHEMA:
+            mesh_count, reason = _mesh_count(
+                root, ref, digest, observation, capture, pointers[check_id], meshes
             )
         elif check_id in servo_rules:
             try:
@@ -698,6 +787,12 @@ def verify_evidence(
             "sha256": digest,
             "binding": "json_pointer" if check_id in pointers else "file_bytes",
         }
+        if schemas.get(check_id) == MESH_SCHEMA:
+            results[check_id]["binding"] = "binary_stl"
+            if mesh_count is not None:
+                results[check_id]["audited_count"] = mesh_count
+            if reason == "matched":
+                results[check_id]["provenance"] = "reaudited_original_stl"
         if check_id in servo_rules:
             results[check_id]["binding"] = "isolated_servo_acquisition"
             if servo is not None:

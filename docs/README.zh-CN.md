@@ -1,5 +1,13 @@
 # SimTrail Robotics｜查出机器人哪里有问题，修完再测一次
 
+**同一件零件修后通过，下一次复查却量到 32.23 和 32.26 mm，超过 32.10 mm 的上限。你交给验收人的报告，会显示哪一次？**
+
+SimTrail 按整机编号重新打开各工位的档案和原件，把最新异常、修前修后记录、已验件与实装件的对应关系，以及每个待办的负责人放在同一页。公开的双工位合成案例可以直接在浏览器查看。
+
+[**打开整机交审单 →**](https://karekin.github.io/simtrail-robotics/dossier/) · [复现七种结果](../examples/assembly-review/README.md) · [接入自己的工位](assembly-dossier.md) · [English](../README.md)
+
+## 机器鸭第一次上电
+
 **装好机器鸭，右膝看起来是直的，编码器也真的读到零了吗？** 首启体检把关节、IMU 安装朝向和足底开关逐项核对，告诉你哪个部件异常、证据是什么、下一步查哪里，修完后再用同一套标准复测。
 
 [**打开机器鸭首启体检单 →**](https://karekin.github.io/simtrail-robotics/checkup/) · [English](../README.md) · [工位试点说明](first-boot-pilot.md) · [空白采集模板](../simtrail/web/checkup/template.json)
