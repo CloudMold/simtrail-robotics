@@ -253,6 +253,7 @@ def evidence_options(rules):
         "mesh_digests": fields("mesh_sha256"),
         "deadlines": fields("observation_ms"),
         "batch_policies": fields("batch_policy_sha256"),
+        "endurance_policies": fields("endurance_policy_sha256"),
         "dimensional_rules": {r["id"]: r for r in rules if r["kind"] == "dimensional"},
         "servo_rules": {r["id"]: r for r in rules if r["kind"] == "servo_identity"},
     }
@@ -568,6 +569,137 @@ def _mesh_count(root, ref, pinned_sha, observation, capture, pointer, cache):
     return count, "matched"
 
 
+def _duration_coverage(coverage):
+    return {
+        "complete": coverage["complete"],
+        "covered_ns": coverage["covered_ns"],
+        "longest_gap_ns": coverage["longest_gap_ns"],
+        "gap_count": coverage["gap_count"],
+        "gap_examples": coverage["gaps"][:8],
+        "interval_count": coverage["interval_count"],
+    }
+
+
+def _endurance(root, ref, digest, capture, policy):
+    from .endurance_evidence import replay_endurance
+
+    report = replay_endurance(ref, expected_index_sha256=digest, evidence_root=root)
+    if report.get("evidence_integrity") != "VERIFIED":
+        failed = [
+            key
+            for key, entry in report.get("evidence", {}).items()
+            if entry.get("status") == "UNVERIFIED"
+        ]
+        raise AttachmentError(
+            "endurance_original_evidence_unverified: " + ", ".join(failed)
+        )
+    if report["station_policy_sha256"] != policy:
+        raise AttachmentError("endurance_policy_mismatch")
+    if (
+        not report.get("recorded_at")
+        or not report.get("acquisition_id")
+        or not report.get("raw_sha256")
+    ):
+        raise AttachmentError("missing_endurance_acquisition")
+    identity = (
+        "source",
+        "profile",
+        "unit_id",
+        "run_id",
+        "hardware_revision",
+        "firmware",
+        "fixture_id",
+        "fixture_revision",
+    )
+    if any(report[k] != capture[k] for k in identity) or (
+        datetime.fromisoformat(report["recorded_at"])
+        != datetime.fromisoformat(capture["recorded_at"])
+    ):
+        raise AttachmentError("endurance_capture_identity_mismatch")
+    data = {
+        k: report[k]
+        for k in (
+            *identity,
+            "model",
+            "configuration",
+            "workload_id",
+            "power_id",
+            "environment_id",
+            "station_policy_sha256",
+            "registration_sha256",
+            "acquisition_id",
+            "raw_sha256",
+            "clock_id",
+            "boot_id",
+            "started_at",
+            "ended_at",
+            "start_ns",
+            "planned_end_ns",
+            "sample_count",
+            "end_ns",
+            "first_sample_ns",
+            "last_sample_ns",
+            "duration_ns",
+            "max_gap_ns",
+            "physical_status",
+            "issues",
+        )
+    }
+    data["status"] = (
+        report["physical_status"]
+        if capture["source"] == "hardware"
+        else report["status"]
+    )
+    data["coverage"] = _duration_coverage(report["coverage"])
+    data["channels"] = []
+    for row in report["channels"]:
+        channel = {
+            k: row[k]
+            for k in (
+                "id",
+                "kind",
+                "quantity",
+                "unit",
+                "method",
+                "use",
+                "definition",
+                "status",
+                "reason",
+                "issues",
+                "first_value",
+                "last_value",
+                "observed_min",
+                "observed_max",
+                "lower",
+                "upper",
+                "max_delta",
+                "delta_lower",
+                "delta_upper",
+                "event_count",
+            )
+            if k in row
+        }
+        channel.update(
+            coverage=_duration_coverage(row["coverage"]),
+            event_examples=row["events"][:8],
+        )
+        data["channels"].append(channel)
+    return data
+
+
+def _linked_result(
+    replay, kind, root, ref, digest, observation, evidence, capture, policy
+):
+    if not _is_linked_observation(observation, evidence, capture):
+        return None, f"invalid_{kind}_observation"
+    try:
+        return replay(root, ref, digest, capture, policy), "matched"
+    except AttachmentError as exc:
+        return None, str(exc)
+    except (ValueError, OSError, TypeError, KeyError, OverflowError, RecursionError):
+        return None, f"{kind}_replay_failed"
+
+
 def verify_evidence(
     capture,
     evidence_root=None,
@@ -577,6 +709,7 @@ def verify_evidence(
     mesh_digests=None,
     deadlines=None,
     batch_policies=None,
+    endurance_policies=None,
     dimensional_rules=None,
     servo_rules=None,
     registry=None,
@@ -590,6 +723,7 @@ def verify_evidence(
     mesh_digests = mesh_digests or {}
     deadlines = deadlines or {}
     batch_policies = batch_policies or {}
+    endurance_policies = endurance_policies or {}
     dimensional_rules = dimensional_rules or {}
     servo_rules = servo_rules or {}
     json_refs = {
@@ -627,6 +761,7 @@ def verify_evidence(
             else None
         )
         batch = None
+        endurance = None
         dimensions = None
         servo = None
         mesh_count = None
@@ -662,42 +797,42 @@ def verify_evidence(
             mesh_count, reason = _mesh_count(
                 root, ref, digest, observation, capture, pointers[check_id], meshes
             )
+        elif check_id in endurance_policies:
+            endurance, reason = _linked_result(
+                _endurance,
+                "endurance",
+                root,
+                ref,
+                digest,
+                observation,
+                evidence,
+                capture,
+                endurance_policies[check_id],
+            )
         elif check_id in servo_rules:
-            try:
-                if not _is_linked_observation(observation, evidence, capture):
-                    raise AttachmentError("invalid_servo_observation")
-                servo = _servo(root, ref, digest, capture, servo_rules[check_id])
-                reason = "matched"
-            except AttachmentError as exc:
-                reason = str(exc)
-            except (
-                ValueError,
-                OSError,
-                TypeError,
-                KeyError,
-                OverflowError,
-                RecursionError,
-            ):
-                reason = "servo_replay_failed"
+            servo, reason = _linked_result(
+                _servo,
+                "servo",
+                root,
+                ref,
+                digest,
+                observation,
+                evidence,
+                capture,
+                servo_rules[check_id],
+            )
         elif check_id in dimensional_rules:
-            try:
-                if not _is_linked_observation(observation, evidence, capture):
-                    raise AttachmentError("invalid_dimensional_observation")
-                dimensions = _dimensional(
-                    root, ref, digest, capture, dimensional_rules[check_id]
-                )
-                reason = "matched"
-            except AttachmentError as exc:
-                reason = str(exc)
-            except (
-                ValueError,
-                OSError,
-                TypeError,
-                KeyError,
-                OverflowError,
-                RecursionError,
-            ):
-                reason = "dimensional_replay_failed"
+            dimensions, reason = _linked_result(
+                _dimensional,
+                "dimensional",
+                root,
+                ref,
+                digest,
+                observation,
+                evidence,
+                capture,
+                dimensional_rules[check_id],
+            )
         elif check_id in batch_policies:
             try:
                 if not _is_linked_observation(observation, evidence, capture):
@@ -759,6 +894,11 @@ def verify_evidence(
                     reason = "dimensional_rule_required"
                 elif schema in ("simtrail.servo-report/1", "simtrail.servo-evidence/1"):
                     reason = "servo_identity_rule_required"
+                elif schema in (
+                    "simtrail.endurance-report/1",
+                    "simtrail.endurance-evidence/1",
+                ):
+                    reason = "endurance_rule_required"
                 elif schema == TIMING_SCHEMA:
                     if ref not in replayed:
                         replayed[ref] = _check_timing_replay(
@@ -793,6 +933,11 @@ def verify_evidence(
                 results[check_id]["audited_count"] = mesh_count
             if reason == "matched":
                 results[check_id]["provenance"] = "reaudited_original_stl"
+        if check_id in endurance_policies:
+            results[check_id]["binding"] = "endurance_acquisition"
+            if endurance is not None:
+                results[check_id]["endurance"] = endurance
+                results[check_id]["provenance"] = "replayed_endurance_trace"
         if check_id in servo_rules:
             results[check_id]["binding"] = "isolated_servo_acquisition"
             if servo is not None:

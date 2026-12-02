@@ -96,17 +96,23 @@ def _validate_rule(rule):
                 f"{ident}: a {kind} check requires a part ID, side and pinned station policy for hardware or synthetic evidence."
             )
         return
-    if kind == "reader_batch":
+    if kind in ("reader_batch", "endurance"):
+        field = (
+            "batch_policy_sha256"
+            if kind == "reader_batch"
+            else "endurance_policy_sha256"
+        )
         if (
-            not _exact_keys(
-                rule, {"id", "kind", "label", "source", "basis", "batch_policy_sha256"}
-            )
+            not _exact_keys(rule, {"id", "kind", "label", "source", "basis", field})
             or rule["source"] == "digital-design"
-            or not isinstance(rule["batch_policy_sha256"], str)
-            or not re.fullmatch(r"[0-9a-f]{64}", rule["batch_policy_sha256"])
+            or not isinstance(rule[field], str)
+            or not re.fullmatch(r"[0-9a-f]{64}", rule[field])
         ):
+            name = (
+                "reader batches" if kind == "reader_batch" else "endurance inspections"
+            )
             raise ValueError(
-                f"{ident}: reader batches require hardware or synthetic evidence and one pinned policy SHA-256."
+                f"{ident}: {name} require hardware or synthetic evidence and one pinned policy SHA-256."
             )
         return
     if rule.get("evidence_schema") == MESH_SCHEMA:
@@ -242,7 +248,12 @@ def template(plan):
             "run_id": None,
             "evidence": {"ref": None, "sha256": None},
         }
-        if rule["kind"] not in ("reader_batch", "dimensional", "servo_identity"):
+        if rule["kind"] not in (
+            "reader_batch",
+            "dimensional",
+            "servo_identity",
+            "endurance",
+        ):
             observations[rule["id"]]["values"] = []
         if rule["kind"] == "numeric":
             observations[rule["id"]]["unit"] = rule["unit"]
@@ -258,6 +269,8 @@ def template(plan):
 
 
 def _expected(rule):
+    if rule["kind"] == "endurance":
+        return f"Registered uninterrupted operating window and channel limits in policy {rule['endurance_policy_sha256']}"
     if rule["kind"] == "servo_identity":
         return f"{rule['part_id']} ({rule['side']}) · a verified isolated response must identify the registered servo model."
     if rule["kind"] == "dimensional":
@@ -326,7 +339,12 @@ def _check(rule, obs, run_id, attachment):
             "Approve a criterion and issue a new plan revision.",
         )
     required = {"source", "run_id", "evidence"}
-    if rule["kind"] not in ("reader_batch", "dimensional", "servo_identity"):
+    if rule["kind"] not in (
+        "reader_batch",
+        "dimensional",
+        "servo_identity",
+        "endurance",
+    ):
         required.add("values")
     if rule["kind"] == "numeric":
         required.add("unit")
@@ -373,6 +391,33 @@ def _check(rule, obs, run_id, attachment):
             "INCONCLUSIVE",
             "unverified_artifact",
             "Supply the original evidence and verify its digest.",
+        )
+    if rule["kind"] == "endurance":
+        provenance = "replayed_endurance_trace"
+        endurance = attachment["endurance"]
+        measured = {
+            k: endurance[k]
+            for k in (
+                "start_ns",
+                "end_ns",
+                "sample_count",
+                "duration_ns",
+                "max_gap_ns",
+                "coverage",
+                "channels",
+                "issues",
+                "configuration",
+                "workload_id",
+                "power_id",
+                "environment_id",
+                "physical_status",
+            )
+        }
+        return row(
+            endurance["status"],
+            "endurance_criterion",
+            "Review elapsed coverage, verified events and outstanding evidence for each channel.",
+            measured,
         )
     if rule["kind"] == "servo_identity":
         provenance = "replayed_isolated_servo"

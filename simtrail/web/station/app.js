@@ -64,6 +64,20 @@ const text = {
     expected: "预期",
     measured: "实测",
     reader_batch_incomplete: "已核验所提交的证据。请补齐下方列出的试次或判读。若需再次采集，请另行登记新批次。",
+    endurance_criterion: "已按登记的运行时窗、采样证据和通道条件重算。",
+    replayed_endurance_trace: "重放该设备的原始耐久遥测",
+    enduranceCoverage: "有效覆盖 / 计划时长", enduranceComplete: "连续覆盖已证实", endurancePartial: "连续覆盖不足",
+    enduranceGaps: "缺口数 / 最长缺口", enduranceFailed: "已证实超限的必检通道", enduranceNone: "尚无已证实超限",
+    enduranceGapExamples: "缺口示例（距开始）", enduranceEventExamples: "事件示例（距开始）", enduranceExactValue: "请查原始日志中的完整整数",
+    enduranceCadence: "允许的最长采样间隔",
+    coverage_incomplete: "缺少完整窗口", sampling_gap_exceeded: "采样间隔过长", sequence_gap: "采样序号中断",
+    incomplete_end_receipt: "缺少完整收尾", start_sample_missing: "缺少起点样本", end_sample_missing: "缺少终点样本",
+    boot_changed_or_unknown: "设备重启或启动标识不明", counter_reset_or_epoch_changed: "计数器重置或代次改变",
+    channel_method_unqualified: "通道方法待核", threshold_unapproved: "阈值待批准", threshold_unspecified: "阈值未确定",
+    operating_conditions_unconfirmed: "运行工况待证", channel_invalid: "通道读数无效",
+    enduranceChannel: "通道", enduranceCount: "起点 → 末次累计值", enduranceRange: "窗口内增量下界 / 上界",
+    enduranceGauge: "实测最小 / 最大", enduranceLimit: "登记限值", enduranceEvidence: "限制与缺项", enduranceEvents: "已记录事件",
+    enduranceWork: "工作负载 / 供电 / 环境", enduranceRequired: "必检", enduranceReference: "参考",
     servo_identity_criterion: "按隔离工位的原始应答，核对这一件舵机的型号。",
     replayed_isolated_servo: "原始收发记录复算",
     servoTarget: "本次查询地址", servoBaud: "查询波特率",
@@ -212,6 +226,20 @@ const text = {
     expected: "Expected",
     measured: "Measured",
     reader_batch_incomplete: "The submitted evidence has been verified. Complete the listed trials or readings. Register a fresh run if recording again.",
+    endurance_criterion: "Replayed the registered time window, telemetry and channel conditions.",
+    replayed_endurance_trace: "Replayed this unit's original endurance telemetry",
+    enduranceCoverage: "Covered / required duration", enduranceComplete: "Continuous coverage established", endurancePartial: "Continuous coverage incomplete",
+    enduranceGaps: "Gaps / longest uncovered interval", enduranceFailed: "Required channels with confirmed violations", enduranceNone: "No confirmed violation yet",
+    enduranceGapExamples: "Sample gaps (relative to start)", enduranceEventExamples: "Sample events (relative to start)", enduranceExactValue: "See the original trace for the exact integer",
+    enduranceCadence: "Maximum allowed sampling interval",
+    coverage_incomplete: "Incomplete window", sampling_gap_exceeded: "Sampling interval exceeded", sequence_gap: "Missing sample sequence",
+    incomplete_end_receipt: "Incomplete closing record", start_sample_missing: "Missing initial sample", end_sample_missing: "Missing final sample",
+    boot_changed_or_unknown: "Device restarted or boot ID unknown", counter_reset_or_epoch_changed: "Counter reset or epoch changed",
+    channel_method_unqualified: "Channel method unqualified", threshold_unapproved: "Threshold approval missing", threshold_unspecified: "Threshold unspecified",
+    operating_conditions_unconfirmed: "Operating conditions unconfirmed", channel_invalid: "Invalid channel reading",
+    enduranceChannel: "Channel", enduranceCount: "Initial → final counter", enduranceRange: "In-window increment lower / upper bound",
+    enduranceGauge: "Observed minimum / maximum", enduranceLimit: "Registered limit", enduranceEvidence: "Limitations", enduranceEvents: "Events recorded",
+    enduranceWork: "Workload / power / environment", enduranceRequired: "Required", enduranceReference: "Reference",
     servo_identity_criterion: "Check this labeled servo model using its original isolated query.",
     replayed_isolated_servo: "Recomputed from original transmitted and received bytes",
     servoTarget: "Address queried", servoBaud: "Query baud rate",
@@ -465,6 +493,38 @@ function drawDimensionalAxes(detail, measurement) {
 
 function measurementFacts(check) {
   const m = check.measured;
+  if (check.category === "endurance" && isObject(m)) {
+    const seconds = (ns) => ns == null ? t("missing") : (ns / 1e9).toLocaleString(state.lang, {maximumFractionDigits: 6}) + " s";
+    const reading = (n) => Number.isSafeInteger(n) ? String(n) : n == null ? t("missing") : t("enduranceExactValue");
+    const span = (lo, hi) => seconds(lo - m.start_ns) + " – " + seconds(hi - m.start_ns);
+    const failed = m.channels.filter((c) => c.use === "required" && c.status === "FAIL");
+    const rows = [
+      [t("enduranceCoverage"), `${seconds(m.coverage.covered_ns)} / ${seconds(m.duration_ns)} · ${t(m.coverage.complete ? "enduranceComplete" : "endurancePartial")}`],
+      [t("enduranceCadence"), seconds(m.max_gap_ns)],
+      [t("enduranceGaps"), `${m.coverage.gap_count} / ${seconds(m.coverage.longest_gap_ns)}`],
+      [t("enduranceFailed"), failed.map((c) => c.id).join(", ") || t("enduranceNone")],
+      [t("enduranceWork"), [m.workload_id,m.power_id,m.environment_id].map(display).join(" / ")],
+    ];
+    if (m.coverage.gap_examples.length)
+      rows.push([t("enduranceGapExamples"), m.coverage.gap_examples.map(([lo, hi]) => span(lo, hi)).join(" · ")]);
+    if (m.issues.length) rows.push([t("enduranceEvidence"), m.issues.map(t).join(" · ")]);
+    for (const c of m.channels) {
+      rows.push([t("enduranceChannel"), `${c.id} · ${t(c.use === "required" ? "enduranceRequired" : "enduranceReference")} · ${t(c.status)}`]);
+      if (c.kind === "counter") {
+        rows.push([t("enduranceCount"), `${reading(c.first_value)} → ${reading(c.last_value)}`],
+          [t("enduranceRange"), `${reading(c.delta_lower)} / ${reading(c.delta_upper)}`]);
+      } else rows.push([t("enduranceGauge"), `${reading(c.observed_min)} / ${reading(c.observed_max)} ${c.unit}`]);
+      const limits = c.kind === "counter" ? (c.max_delta == null ? [] : ["≤ " + reading(c.max_delta)]) : [
+        c.lower == null ? null : "≥ " + reading(c.lower), c.upper == null ? null : "≤ " + reading(c.upper)
+      ].filter(Boolean);
+      rows.push([t("enduranceLimit"), limits.length ? limits.join(" · ") + " " + c.unit : t("missing")],
+        [t("enduranceEvents"), c.event_count]);
+      if (c.event_examples.length)
+        rows.push([t("enduranceEventExamples"), c.event_examples.map((e) => span(e.start_ns, e.end_ns) + " · " + e.kind + " " + reading(e.value)).join(" / ")]);
+      if (c.issues.length) rows.push([t("enduranceEvidence"), c.issues.map(t).join(" · ")]);
+    }
+    return rows;
+  }
   if (check.category === "servo_identity" && isObject(m))
     return [
       [t("dimPart"), m.part_id + " / " + m.side], [t("dimPiece"), m.piece_id], [t("dimLot"), m.lot_id],

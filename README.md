@@ -34,6 +34,10 @@ uv run --locked --python 3.11 simtrail serve --plan examples/private-station/pla
 
 Open **http://127.0.0.1:8765/station/** and load `examples/private-station/before.json` for the initial inspection. Load `after.json` for the retest. Missing readings stay visible. Your private plans, traces and serial histories remain on the local workstation. [Station walkthrough](docs/local-station.md) · [Write a plan](docs/quality-plan.md) · [Audit a binary STL](docs/quality-mesh.md) · [Replay timing evidence](docs/quality-timing.md)
 
+### Did the endurance run stay under observation?
+
+The start and end timestamps match, yet one log is missing the hottest part of the cycle. In a published thermal-bench file, removing seven readings changes the observed peak from 53.96 to 53.74 °C and exposes a 24-second gap. Try that replay, then compare cumulative event counts on a registered operating window. [Replay the published measurements](examples/tclab-endurance/README.md) · [Explore coverage and events](https://karekin.github.io/simtrail-robotics/endurance/) · [Use a local collector](docs/endurance.md)
+
 ### Are these the right actuators, and will their addresses collide?
 
 An XL330-M077-T and an XL330-M288-T look similar. An isolated read identifies model **1190** or **1200**. Even two correctly received pieces can share the same primary address when assigned to one link. Try the two-piece example to see where a receiving pass becomes a wiring-plan conflict. [Open the read-only example](https://karekin.github.io/simtrail-robotics/servo/) · [Use a receiving fixture](docs/servo-receiving.md)

@@ -23,3 +23,4 @@ cmp examples/mesh-repair/example.html simtrail/web/mesh-repair/index.html
 cmp examples/servo-receipt/example.html simtrail/web/servo/index.html
 cmp examples/assembly-review/relapse.zh.html simtrail/web/dossier/index.html
 cmp examples/assembly-review/relapse.en.html simtrail/web/dossier/english.html
+cmp examples/endurance/example.html simtrail/web/endurance/index.html

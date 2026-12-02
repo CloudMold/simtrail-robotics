@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="$lang"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>$title · $unit</title>
+<style>
+:root{color-scheme:light;font:16px/1.55 Inter,system-ui,"PingFang SC",sans-serif;color:#1b3027;background:#f5f4ed;--line:#c9d3c9;--muted:#51675a;--green:#226b51;--red:#9b3829;--amber:#745213}
+*{box-sizing:border-box}body{max-width:1040px;margin:auto;padding:clamp(14px,3vw,38px)}h1,h2,h3,p{margin:0}h1{font-size:clamp(28px,4vw,43px);line-height:1.17;letter-spacing:-.035em}
+h2{font-size:20px;margin-bottom:6px}h3{font-size:17px}p{margin:5px 0;overflow-wrap:anywhere}.identity{font-size:18px;margin-top:8px}
+.panel{min-width:0;padding:clamp(15px,2.5vw,24px);background:#fffef9;border:1px solid var(--line);border-radius:10px;margin:14px 0}
+.summary{border-left:5px solid #698777}.pass{color:var(--green)}.fail{color:var(--red)}.pending{color:var(--amber)}.muted{color:var(--muted);font-size:14px}
+.metrics{display:flex;gap:10px 26px;flex-wrap:wrap;margin-top:12px}.metrics strong{display:block;font-size:23px;color:#243e30}.metrics span{color:var(--muted);font-size:14px}
+.channel{border-top:1px solid var(--line);padding-top:12px;margin:12px 0}.channel:first-of-type{margin-top:6px}
+h3,dt,dd,code,li{overflow-wrap:anywhere}.subtle{font-size:14px;color:var(--muted)}
+.facts{display:grid;grid-template-columns:minmax(6em,max-content) minmax(0,1fr);gap:4px 12px;margin:8px 0;font-size:14px}.facts dt{color:var(--muted)}.facts dd{margin:0}
+ul{margin:4px 0;padding-left:1.35em}table{width:100%;border-collapse:collapse;font-size:14px}th,td{vertical-align:top;text-align:left;padding:6px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}th{background:#e9eee7}
+.action{padding:6px 12px;margin:8px 0;border-left:2px solid #a5b8aa;background:#f0f3ed}
+@page{size:A4;margin:14mm}
+@media print{body{padding:0;background:white;font-size:10pt}.panel{padding:7pt;margin:6pt 0;border-radius:0}h1{font-size:20pt}h2{font-size:14pt}h3,.identity{font-size:12pt}
+h1,h2,h3{break-after:avoid}.metrics strong{font-size:14pt}.facts,.muted,.metrics span,table{font-size:9pt}.facts,tr{break-inside:avoid}thead{display:table-header-group}}
+@media(max-width:590px){.facts{grid-template-columns:minmax(5em,.43fr) minmax(0,1fr)}.metrics{gap:6px 18px}}
+</style></head><body><main>
+<header><h1>$title</h1><p class="identity">$unit_label <strong>$unit</strong> · $run_label <strong>$run</strong></p></header>
+<section class="panel summary"><h2>$decision</h2><p>$scope</p><div class="metrics">$metrics</div></section>
+<section class="panel"><h2>$coverage_title</h2>$coverage</section>
+<section class="panel"><h2>$channels_title</h2>$channels</section>
+<section class="panel"><h2>$provenance_title</h2>$provenance</section>
+</main></body></html>

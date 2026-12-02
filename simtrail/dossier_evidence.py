@@ -461,6 +461,55 @@ def _review(plan, req, location, loaded, cache):
                 evidence_ref=attachment["ref"], evidence_sha256=attachment.get("sha256")
             )
         ev = current.get("evidence", {})
+        if current.get("category") == "endurance" and isinstance(
+            ev.get("endurance"), dict
+        ):
+            run = ev["endurance"]
+            result["endurance"] = {
+                **{
+                    k: run[k]
+                    for k in (
+                        "unit_id",
+                        "model",
+                        "configuration",
+                        "firmware",
+                        "workload_id",
+                        "power_id",
+                        "duration_ns",
+                    )
+                },
+                "covered_ns": run["coverage"]["covered_ns"],
+                "gap_count": run["coverage"]["gap_count"],
+                "longest_gap_ns": run["coverage"]["longest_gap_ns"],
+                "failed_channels": [
+                    c["id"]
+                    for c in run["channels"]
+                    if c["status"] == "FAIL" and c["use"] == "required"
+                ],
+                "inconclusive_channels": [
+                    c["id"]
+                    for c in run["channels"]
+                    if c["status"] == "INCONCLUSIVE" and c["use"] == "required"
+                ],
+            }
+            if req["source"] == "hardware":
+                incompatible = [
+                    k
+                    for k in ("unit_id", "model", "configuration", "hardware_revision")
+                    if run[k] != plan[k]
+                ]
+                if (
+                    plan["firmware"]["mode"] != "exact"
+                    or run["firmware"] != plan["firmware"]["value"]
+                ):
+                    incompatible.append("firmware")
+                if req["scope"] != "unit":
+                    incompatible.append("scope")
+                if incompatible:
+                    result.update(
+                        reason="endurance_assembly_mismatch", mismatches=incompatible
+                    )
+                    return result
         if (
             req["scope"] == "piece"
             and state in ("PASS", "FAIL")

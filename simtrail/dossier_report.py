@@ -43,6 +43,10 @@ READINESS = {
     ),
 }
 REASONS = {
+    "endurance_assembly_mismatch": (
+        "耐久记录的设备、配置、固件或范围与此整机不符。",
+        "The endurance acquisition belongs to a different unit, configuration, firmware or inspection scope.",
+    ),
     "as_built_mismatch": (
         "实装记录与已选配置不符，请核对下面的槽位和零件序号。",
         "The installed configuration differs from the approved one. Review the slots and serial numbers below.",
@@ -345,6 +349,9 @@ class Report:
                 "读数已与原始 JSON 的指定字段逐值核对",
                 "Readings matched to the bound field in the original JSON",
             ),
+            "replayed_endurance_trace": tr(
+                "重放连续运行的原始遥测", "Replayed the original endurance telemetry"
+            ),
             "replayed_isolated_servo": tr(
                 "重放隔离总线的原始舵机回包",
                 "Replayed the original isolated servo replies",
@@ -377,6 +384,26 @@ class Report:
         ):
             if identity.get(k) is not None:
                 rows.append((tr(zh, en), identity[k]))
+        run = evidence.get("endurance")
+        if isinstance(run, dict):
+            rows.extend(
+                [
+                    (
+                        tr("耐久实测配置", "Endurance configuration"),
+                        run["configuration"],
+                    ),
+                    (tr("耐久实测固件", "Endurance firmware"), run["firmware"]),
+                    (
+                        tr("采样覆盖秒数 / 计划秒数", "Covered / required seconds"),
+                        f"{run['covered_ns'] / 1e9:g} / {run['duration_ns'] / 1e9:g}",
+                    ),
+                    (tr("采样缺口数", "Sampling gaps"), run["gap_count"]),
+                    (
+                        tr("已证实超限的必检通道", "Required channels with confirmed violations"),
+                        ", ".join(run["failed_channels"]) or tr("无", "None"),
+                    ),
+                ]
+            )
         if not rows:
             return ""
         return f"<details><summary>{tr('证据如何取得', 'How the evidence was obtained')}</summary>{self.facts(rows)}</details>"

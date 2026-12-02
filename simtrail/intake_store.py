@@ -287,14 +287,67 @@ def _dimensional_originals(report):
     }
 
 
+def _endurance_inputs(report):
+    return [
+        observation
+        for check in report["checks"]
+        if check.get("category") == "endurance"
+        and (observation := check.get("evidence", {}).get("endurance")) is not None
+    ]
+
+
+def _ensure_distinct_endurance(db, source, runs):
+    for run in runs:
+        # UUID and original bytes identify a capture across registrations and units.
+        for row in db.execute(
+            """SELECT record_id,envelope FROM inspections WHERE source=? AND
+               (instr(envelope, ?) > 0 OR instr(envelope, ?) > 0)""",
+            (source, run["acquisition_id"], run["raw_sha256"]),
+        ):
+            for previous in _endurance_inputs(_unpack(row)["report"]):
+                if (
+                    run["acquisition_id"] == previous["acquisition_id"]
+                    or run["raw_sha256"] == previous["raw_sha256"]
+                ):
+                    raise ValueError(
+                        "Endurance inspection reused an existing acquisition. Record a fresh run."
+                    )
+
+
+def _check_endurance_windows(current, previous):
+    for new in current:
+        for old in previous:
+            earlier_end = old.get("ended_at")
+            if earlier_end and datetime.fromisoformat(
+                new["started_at"]
+            ) < datetime.fromisoformat(earlier_end):
+                raise ValueError(
+                    "Endurance retest started before the previous recorded run ended."
+                )
+            if (
+                new.get("boot_id")
+                and old.get("boot_id") == new["boot_id"]
+                and old.get("clock_id") == new["clock_id"]
+                and old.get("last_sample_ns") is not None
+                and new.get("first_sample_ns") is not None
+                and new["first_sample_ns"] <= old["last_sample_ns"]
+            ):
+                raise ValueError(
+                    "Endurance retest reused an earlier sampling window on the same device clock and boot."
+                )
+
+
 def _ensure_new_acquisition(db, parent, report):
     current = _batch_inputs(report)
     dimensional_originals = _dimensional_originals(report)
-    if not current and not dimensional_originals:
+    endurance = _endurance_inputs(report)
+    if not current and not dimensional_originals and not endurance:
         return
     pixels = {entry["pixel_sha256"] for entry in current}
     clips = [entry["video_clip"] for entry in current if "video_clip" in entry]
     while parent is not None:
+        if endurance:
+            _check_endurance_windows(endurance, _endurance_inputs(parent["report"]))
         if dimensional_originals & _dimensional_originals(parent["report"]):
             raise ValueError(
                 "Dimensional retest reused a measurement or placement original from an earlier inspection."
@@ -461,6 +514,7 @@ def save(
             raise ValueError(
                 "This run_id already has different evidence or a different parent."
             )
+        _ensure_distinct_endurance(db, source, _endurance_inputs(report))
         if servo is not None:
             _ensure_independent_servo(db, identity, servo)
         parent = None

@@ -117,3 +117,22 @@ An isolated `servo_identity` check binds a tagged specimen and lot to one side o
 Generate the station plan and capture with `simtrail servo station-plan` and `simtrail servo receive`. The capture uses `not-applicable:isolated-servo-receipt` for the assembly firmware field. The station displays the actual servo firmware when the trace contains a valid reading. A timeout, checksum error or error status leaves the identity unresolved. A confirmed different model can fail the individual identity check. Mechanical operation requires a separate physical test.
 
 Use a new isolated query and run ID after resolving a connection problem. Repeated queries of one working device may legitimately return identical wire bytes. The ledger tracks the acquisition ID and trace digest, and preserves the original inspection. If two reliable readings identify different models for the same label and assembly revision, inspect the label and fixture connection. Use a new specimen label and initial inspection for a replacement. A new assembly hardware revision can carry a new recorded assignment.
+
+## File a continuous-operation test
+
+An `endurance` check pins the complete station policy for one unit, firmware, assembly configuration, fixture and evidence source. The policy specifies the operating duration, maximum observation interval, monitored counters or gauges, workload, power and environment. Keep unapproved limits and unqualified instruments visible in the original registration. If the actual operating conditions are still undecided, leave the corresponding physical dossier requirement pending until the responsible operator approves the protocol.
+
+Generate a station plan from the approved registration and file the completed recording. Choose new output paths when recording a repair or rerun.
+
+```sh
+simtrail endurance station-plan --registration run-a/registration.json --out station.json
+simtrail endurance receive --registration run-a/registration.json --station-plan station.json \
+  --evidence-root . --acquisition run-a/acquisition.json --out first.json
+simtrail intake run first.json --plan station.json --evidence-root . --db inspections.sqlite
+```
+
+The station reopens the start record, raw telemetry, closing receipt and qualification originals. The report shows confirmed violations alongside covered time, missing intervals and channel observations. A cumulative counter can start above zero. Its in-window increase is assessed against the registered allowance. A short acquisition or a break across device boots cannot establish an uninterrupted run. A verified violation during a partial run can still produce **FAIL**.
+
+For a retest, register a new run, collect fresh telemetry and file the resulting capture with `simtrail intake retest after.json --plan station.json --evidence-root . --db inspections.sqlite --against latest`. Keep the originals for every run in the linked chain. The ledger checks acquisition IDs, raw digests and recorded windows for reuse. A firmware or configured-protocol change requires a new compatible baseline.
+
+A hardware endurance dossier row must agree with the reviewed unit's model, configuration, hardware revision and exact firmware. It reports the most recent eligible station record and reopens its originals. A changed source file or a newer incomplete run prevents the earlier pass from supplying current physical evidence.

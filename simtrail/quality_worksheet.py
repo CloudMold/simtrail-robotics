@@ -35,6 +35,12 @@ def _check(rule, number, trace):
             "<p>先明确判据，再由负责人修订计划。Record the open decision and issue a revised plan.</p>",
             "<span class='write'>待确认事项与负责人 · Open question / owner<i class='line'></i></span>",
         ]
+    elif rule["kind"] == "endurance":
+        parts += [
+            f"<p>冻结的连续运行策略 / Endurance policy · <code>{rule['endurance_policy_sha256']}</code></p>",
+            "<span class='write'>配置、工作负载和供电 / Configuration, workload and power<i class='line'></i></span>",
+            "<span class='write'>原始日志、采集起止和设备重启 / Raw trace, acquisition window and reboots<i class='line'></i></span>",
+        ]
     elif rule["kind"] == "servo_identity":
         parts += [
             f"<p>单件舵机身份 / Isolated servo identity · {escape(rule['part_id'])} · {escape(rule['side'])}</p>",

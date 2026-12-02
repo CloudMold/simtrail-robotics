@@ -1,0 +1,22 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'">
+<title>两头都有数据，中间真的测到了吗？ · SimTrail</title>
+<style>:root{font:16px/1.55 system-ui,sans-serif;color:#20352c;background:#f5f4ed}*{box-sizing:border-box}
+main{max-width:920px;margin:25px auto;padding:clamp(14px,3vw,30px);background:#fffefa;border:1px solid #cbd3c9;border-radius:10px}
+h1{font-size:clamp(27px,4vw,42px);line-height:1.2;margin:0}h2{font-size:19px;margin-bottom:3px}p{margin:6px 0}section{margin:16px 0}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:6px 8px;text-align:left;border-bottom:1px solid #cbd3c9}thead{background:#e8eee7}
+figure{margin:12px 0;overflow-x:auto}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#edf2eb;padding:10px}a{color:#186544}
+@media(max-width:500px){th,td{padding:5px 2px;font-size:12px}}@media print{main{max-width:none;border:0;margin:0;padding:0}body{background:white}}
+</style></head><body><main>
+<h1>两头都有数据，中间真的测到了吗？</h1>
+<p>Same endpoints, different evidence · SimTrail</p>
+<p>三次虚构送料装置的台架运行都从 0 秒记录到 24 秒。工装每 4 秒读取一次累计拒绝次数和位置，预先登记允许的最长空档为 6 秒。下面的覆盖时间和结论来自对原始采集的重新核验。</p>
+<figure><table><thead><tr><th>运行 / Run</th><th>窗长</th><th>覆盖</th><th>首末计数</th><th>软件判据</th></tr></thead><tbody>$rows</tbody></table></figure>
+<section><h2>13 是起点 / A nonzero baseline</h2><p>连续记录的首读为 13，末读也是 13。对这个已定义的累计通道，完整时窗内可算出新增量为 0。历史累计的 13 次不属于本次窗口。</p></section>
+<section><h2>没有新读数的那一段 / The blind interval</h2><p>中段缺失的运行同样从 13 到 13，却少了第 8 秒和第 12 秒的读数。第 4 秒与第 16 秒之间的 12 秒超过允许空档。仅凭两端的标签不能补回这段运行证据。</p></section>
+<section><h2>知道增加了，什么时候增加的？ / Bracket an event</h2><p>第三次运行在第 8 秒读到 13，第 12 秒读到 15。这两个样本把新增的两次事件限定在两次读数之间，无法确定各自的发生瞬间。</p></section>
+<section><h2>抽样能回答到哪里 / What sampled positions establish</h2><p>三个运行中，已收到的位置样本都落在登记范围内。采样点之间仍可能发生短暂抖动；累计拒绝次数也只记录其定义涵盖的事件。此合成示例的实物结论始终为证据不足。</p></section>
+<h2>复现并打开每个通道的报告 / Reproduce</h2><pre>uv run python examples/endurance/generate.py /tmp/simtrail-endurance-demo</pre>
+<p>生成目录内的 complete、gap、increment 各包含冻结登记、起止收据、原始 JSONL、证据索引以及中英文报告。 / Each run includes its registration, original samples and printable channel reports.</p>
+<a href="https://github.com/karekin/simtrail-robotics/blob/main/examples/endurance/generate.py">生成器源码 / Generator</a>
+</main></body></html>

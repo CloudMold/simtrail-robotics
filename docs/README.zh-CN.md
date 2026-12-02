@@ -40,6 +40,10 @@ uv run --locked --python 3.11 simtrail serve --plan examples/private-station/pla
 
 打开 **http://127.0.0.1:8765/station/**，载入 `examples/private-station/before.json` 保存初检，再载入 `after.json` 保存复测。按设备编号可回看记录。缺少原始文件、样本不足、标准待定的项目会显示「无法判定」。图纸检查和实物验收各用自己的计划，所有私有文件都保存在本机。[工位操作](local-station.md) · [验收计划格式](quality-plan.md) · [复核打印件 STL](quality-mesh.md) · [从原始事件重算响应时间](quality-timing.md)
 
+### 运行了两小时，中间一直有人在看吗？
+
+起止时间相同，两份日志也可能支持不同结论。在一份公开热台实验记录中，删除峰值附近七个采样后，最高读数由 53.96°C 降到 53.74°C，复核器找到了 24 秒的空档。另一个例子展示累计计数从 13 到 13 时，新增事件是零；中途缺采时，这个结论要留待补证。[重放公开测量](../examples/tclab-endurance/README.md) · [看连续窗口与事件](https://karekin.github.io/simtrail-robotics/endurance/) · [耐久工位操作](endurance.md)
+
 ### 舵机型号拿对了吗？两只接到同一总线会不会重号？
 
 工位分别读取每只 XL330 的型号、固件和地址。型号 1190 和 1200 可以区分两款相似的来料。即使每只都符合自己的选型要求，合到同一段线束时，主地址仍然可能冲突。公开样例还可查看无应答和回包损坏时保留的原始记录。[看双件对照](https://karekin.github.io/simtrail-robotics/servo/) · [现场只读采集说明](servo-receiving.md)
