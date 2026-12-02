@@ -36,6 +36,10 @@ uv run --locked --python 3.11 simtrail serve --plan examples/private-station/pla
 
 左右镜像件可以一样宽。收件员可用三视图认方向，再用卡尺重新摆位测两遍。公开夹块样例的允许范围为 **31.90–32.10 mm**，修前两次量到 **32.21、32.24 mm**，修后量到 **32.01、32.02 mm**，可按单件编号回看两份记录。未批准公差时，工位保留所有读数并提示待判。[看三视图](https://karekin.github.io/simtrail-robotics/dimensions/) · [看超差报告](https://karekin.github.io/simtrail-robotics/dimensions/receiving-report.html) · [收件操作](dimensional-receiving.md)
 
+### 为什么删掉一个零面积三角面，网格反而开了？
+
+一个零面积面可能正好接在一条长边与两条短边之间。直接删除会留下开边。SimTrail 能沿原有顶点拆分相邻面，生成独立候选，并逐面核对几何和原件。可以在图上看到哪些三角面变动、哪些保持原样。[查看接缝变化](https://karekin.github.io/simtrail-robotics/mesh-repair/) · [本地复现](quality-mesh.md)
+
 ### 换个人看同一段录像，结论会变吗？
 
 两位检验员分轮独立标出刺激和首动出现的第一帧。工位对比同一人两次相差多少、换人相差多少，并列出同一段录像既被判为达标又被判为超时的情况。如果两人都选了相同的帧，报告仍会计算帧间隔带来的误差，提醒哪些临界样本需要更快的相机或独立传感器。[亲自选帧](https://karekin.github.io/simtrail-robotics/readers/) · [看四份模拟答卷如何比较](https://karekin.github.io/simtrail-robotics/readers/example-report.html) · [盲读工位操作说明](reader-study.md)

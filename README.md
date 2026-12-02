@@ -30,6 +30,10 @@ Open **http://127.0.0.1:8765/station/** and load `examples/private-station/befor
 
 A left bracket and its mirrored right mate can have exactly the same width. Open the three-view drawing to check the part orientation, then look at the two independent caliper readings. The fictional left bracket measures **32.21 and 32.24 mm** against a **31.90–32.10 mm** band. After correction the same piece measures **32.01 and 32.02 mm**. Missing tolerances stay on the receipt alongside the raw readings. [Inspect the drawing](https://karekin.github.io/simtrail-robotics/dimensions/) · [See the failed receipt](https://karekin.github.io/simtrail-robotics/dimensions/receiving-report.html) · [Run a receiving station](docs/dimensional-receiving.md)
 
+### Why did deleting an empty triangle open the mesh?
+
+A zero-area triangle can sit on a seam between one long edge and two short edges. Deleting it leaves open edges. SimTrail can split its neighbor at the existing vertex, write a separate candidate and verify the exact edit against the original. [See the faces change](https://karekin.github.io/simtrail-robotics/mesh-repair/) · [Reproduce the repair](docs/quality-mesh.md)
+
 ### Would two inspectors agree?
 
 Give two people the same recorded movement in separate blind sessions. If both pick the same frame, the true onset can still lie between frames. SimTrail shows the possible timing interval, each reader’s repeat difference, and clips where one reader passes the event and another fails it. [Mark a fictional clip in your browser](https://karekin.github.io/simtrail-robotics/readers/) · [Compare the four simulated readings](https://karekin.github.io/simtrail-robotics/readers/example-report.html) · [Run an offline reader study](docs/reader-study.md)

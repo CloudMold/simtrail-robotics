@@ -30,3 +30,47 @@ The top-level edge counts exclude triangles with a repeated vertex and include c
 The writer copies the 80-byte header, updates the face count, and removes only faces with a repeated vertex. The report lists the zero-based original face indexes removed. A second parse verifies the ordered digest of retained triangle records and every directed edge incidence before publishing the candidate to an unused path. An empty candidate is rejected. Bounds can change when a removed face included an isolated point. The source hash, candidate hash and change record belong together.
 
 Use these metrics as digital design evidence. An edge count cannot establish global self-intersection, shell nesting, wall thickness, feature tolerance, printability or material performance. Physical dimensions and assembly quality need separate measurements.
+
+## Repair a collinear seam and prove what changed
+
+Sometimes all three vertices of a face are different, yet lie exactly on one straight line. Simply deleting that face can leave one long edge on one side of a seam and two shorter edges on the other. They cover the same line in space but do not join as edges of the triangle mesh.
+
+```sh
+simtrail mesh audit received.stl --out original-audit.json
+simtrail mesh repair received.stl --out local-candidate
+simtrail mesh verify received.stl local-candidate/candidate.stl \
+  --edits local-candidate/edits.json --out second-check.json
+```
+
+The repair uses the source's existing interior vertex to split the neighboring positive-area triangle into two. Their union covers the same original triangle with the same winding. The exact collinearity and strictly interior position are checked on the coordinates stored in the binary STL. Unchanged triangle records keep their byte sequence and order. The repair also removes repeated-vertex faces. The input and all preexisting output paths are preserved.
+
+A new bundle contains `candidate.stl`, `edits.json` and `verification.json`. Keep the original source alongside these files. A second reviewer can run the verification command independently. It reads both meshes and the edit map, checks which records survived, reconstructs eligible local replacements and checks the resulting topology. Altering an unrelated face or pairing a candidate with a different revision invalidates that evidence.
+
+The candidate must have no zero-area faces or duplicate triangles, two oppositely oriented incidences at each edge, a connected ring at each vertex and the original bounds. Ambiguous neighbors, conflicting subdivisions or unsupported geometry stop candidate production. The command requires a defect it understands. Use `mesh audit` to inspect meshes that need no repair.
+
+These checks establish properties of the exported triangle surface. They cannot establish wall thickness, freedom from global self-intersection, dimensional tolerances or printer behavior. For fabrication, keep the chosen candidate digest with the slicer configuration and supplier job. Compare cross-sections or toolpaths on the intended profile and retain the measured part when it arrives.
+
+[Try the self-contained synthetic example](../examples/mesh-repair/README.md)
+
+## Keep the other components tied to their original versions
+
+Given a baseline directory with two STL files, the following example freezes an unchanged cover and a repaired body. The edit map contains byte-level evidence specific to the repaired part. Use each path relative to its directory, and list every STL in the reference set.
+
+```sh
+simtrail mesh-delivery manifest --baseline original-parts \
+  --unchanged cover.stl --repair body.stl local-candidate/edits.json --out parts.json
+simtrail mesh-delivery verify parts.json --baseline original-parts --candidate proposed-parts \
+  --mode complete --expect-manifest-sha256 "$APPROVED_MANIFEST_SHA256" --out receipt.json
+```
+
+In **complete** mode the candidate directory must supply every registered file. In **overlay** mode it supplies the declared repaired files at their registered paths and the report identifies the unchanged files as inherited from the verified baseline. Keep the independently recorded manifest digest with the engineering decision. This lets a reviewer recognize a different manifest even if it and the replacement files are internally consistent. Document the source release, approval, actual dispatched bytes and supplier job separately.
+
+## Compare what the slicer actually wrote
+
+Slice the original and candidate with the same software, orientation, printer, material and profile. For ordinary text G-code, run:
+
+```sh
+simtrail mesh compare-slices original.gcode candidate.gcode --out commands.json
+```
+
+The comparator hashes the full files and compares the ordered non-comment commands, preserving motion, extrusion, temperature, speed and other recognized settings. The first differing command and its input line numbers help locate discrepancies. Prusa-style layer markers can delimit per-layer summaries. A different command spelling, print order or progress-display setting can change the result without changing printed geometry. An identical non-comment sequence says nothing about machine calibration, material or actual print quality. This command reads files locally.

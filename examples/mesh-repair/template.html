@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'">
+<title>一条接缝，三条开边 / A seam with three boundary edges · SimTrail</title>
+<style>
+:root{color-scheme:light;font:16px/1.5 system-ui,sans-serif;color:#20352d;background:#f5f4ed}
+*{box-sizing:border-box}body{max-width:1220px;margin:auto;padding:clamp(14px,3vw,36px)}h1,h2,p{margin:0}h1{font-size:clamp(29px,4vw,48px);line-height:1.15;letter-spacing:-.03em}h2{font-size:20px}p{margin:8px 0}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:20px 0}
+section,.proof{min-width:0;background:#fffef9;border:1px solid #cbd2c7;border-radius:10px;padding:16px}
+.counts{font:13px/1.5 ui-monospace,monospace}.grid svg{display:block;width:100%;max-height:265px;background:#f2f3eb}
+polygon{stroke:#344a40;stroke-width:1.5;stroke-linejoin:round}.upper{fill:#e8cf91}.lower{fill:#a1c6b1}.zero{stroke:#ab6012;stroke-width:3;stroke-dasharray:5 3}.open{stroke:#af4637;stroke-width:3;stroke-dasharray:6 3}
+svg text{text-anchor:middle;font:11px system-ui,sans-serif;fill:#11251e;paint-order:stroke;stroke:#fffef9;stroke-width:3px;stroke-linejoin:round}svg circle{fill:#122921}.face{font:italic 11px ui-monospace,monospace;stroke:none}summary{cursor:pointer}details{border-top:1px solid #cbd2c7;margin-top:10px;padding-top:8px}td,th{padding:4px 14px;text-align:left;border-bottom:1px solid #cbd2c7}ol{padding-left:1.4em}code{overflow-wrap:anywhere}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#e9eee5;padding:10px}
+@media(max-width:800px){.grid{grid-template-columns:1fr}}@media print{body{background:white;padding:0;font-size:10pt}.grid{grid-template-columns:repeat(3,minmax(0,1fr))}section{padding:7px;break-inside:avoid}.grid svg{max-height:155px}}
+</style></head><body><main>
+<header><h1>删掉一张零面积面，为何多出三条开边？</h1><p>Why does deleting one zero-area face leave three boundary edges?</p></header>
+<p>这件虚构三角双锥的接缝只占一条直线。下图读取三个 STL 的实际三角顶点，沿 Y 轴观察前方的接缝，X 向右、Z 向上。金色与绿色分别表示接缝上、下的面，f 是文件内从零起算的面序号。</p>
+<p>The panels project the actual front patch onto the X–Z plane. The counts cover the entire mesh. Dashed lines show the collinear face or exposed edges, which coincide geometrically.</p>
+<div class="grid">$panels</div>
+<div class="proof"><h2>独立复核 / Independent replay · $status</h2>
+<p>保留 $unchanged 条原始面记录，复核 $children 张新三角面。源文件和修复件的包围盒相同。 / The verifier reopens both files, checks the untouched records, child triangles and bounding box.</p>
+<p>此结果限于数字网格。实物强度、装配尺寸或打印质量需要另外测量。 / Physical strength, fit and print quality require separate measurements.</p>
+<details><summary>三维顶点 / Original 3D coordinates</summary><table><thead><tr><th>Name</th><th>(X, Y, Z)</th></tr></thead><tbody>$coords</tbody></table></details>
+<details><summary>文件摘要 / File digests</summary><p>Source <code>$source</code></p><p>Repaired <code>$candidate</code></p></details>
+<h2>自己重跑 / Reproduce</h2><p>在项目根目录运行 / From the repository root:</p><pre>uv run python examples/mesh-repair/generate.py /tmp/simtrail-mesh-demo</pre>
+<a href="https://github.com/karekin/simtrail-robotics/blob/main/examples/mesh-repair/generate.py">生成脚本 / Generator</a></div>
+</main></body></html>

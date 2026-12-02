@@ -19,3 +19,4 @@ uv run --no-sync python -m simtrail.slip_study --from-observations simtrail/web/
 uv run --no-sync python scripts/refresh_checkup.py --verify
 uv run --no-sync python scripts/refresh_reader_demo.py --verify
 uv run --no-sync python scripts/refresh_dimensional_demo.py --verify
+cmp examples/mesh-repair/example.html simtrail/web/mesh-repair/index.html
