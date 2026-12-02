@@ -54,7 +54,7 @@ uv run --locked --python 3.11 simtrail serve --plan examples/private-station/pla
 
 ### 上电前，先检查送来的打印件
 
-左右镜像件可以一样宽。收件员可用三视图认方向，再用卡尺重新摆位测两遍。公开夹块样例的允许范围为 **31.90–32.10 mm**，修前两次量到 **32.21、32.24 mm**，修后量到 **32.01、32.02 mm**，可按单件编号回看两份记录。未批准公差时，工位保留所有读数并提示待判。[看三视图](https://karekin.github.io/simtrail-robotics/dimensions/) · [看超差报告](https://karekin.github.io/simtrail-robotics/dimensions/receiving-report.html) · [收件操作](dimensional-receiving.md)
+左右镜像件可以一样宽。收件员可用三视图认方向，再用卡尺重新摆位测两遍。公开夹块样例的允许范围为 **31.90–32.10 mm**，修前两次量到 **32.21、32.24 mm**，修后量到 **32.01、32.02 mm**，可按单件编号回看两份记录。未批准公差时，工位保留所有读数并提示待判。[看三视图](https://karekin.github.io/simtrail-robotics/dimensions/) · [看指定高度的截面间距](https://karekin.github.io/simtrail-robotics/mesh-section/) · [看超差报告](https://karekin.github.io/simtrail-robotics/dimensions/receiving-report.html) · [收件操作](dimensional-receiving.md)
 
 ### 为什么删掉一个零面积三角面，网格反而开了？
 

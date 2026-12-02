@@ -1,0 +1,40 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>XY 截线对照 · Z = 2 mm</title>
+<style>
+:root{font:16px/1.5 system-ui,"PingFang SC",sans-serif;color:#21392e;background:#f5f4ed}*{box-sizing:border-box}
+main{width:min(1200px,calc(100% - 32px));margin:22px auto 40px}h1,h2,p,figure{margin:0}h1{font-size:clamp(25px,4vw,40px);line-height:1.18}h2{font-size:20px}p{margin-top:6px}.panel{margin:12px 0;background:#fffefa;border:1px solid #cdd5cd;border-radius:9px;padding:clamp(12px,2vw,23px)}
+.plots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.plots.single{grid-template-columns:minmax(0,1fr);max-width:700px}
+figure,td,th,p,li,code{min-width:0;overflow-wrap:anywhere}figure svg{width:100%;height:auto;display:block}.frame{fill:#f8f8ef;stroke:#cdd5ca}
+.cut,.marker,.leader,.distance,.axis{fill:none}.cut{stroke-width:1.6;stroke-linejoin:round}.cut.left,.marker.left{stroke:#136782}.cut.right,.marker.right{stroke:#a44d21}.cut.right{stroke-dasharray:5 2}
+.dot.left{fill:#136782}.dot.right{fill:#a44d21}.cut.selected{stroke-width:3}.marker{stroke-width:2}.leader,.axis{stroke:#4c5b51;stroke-width:1}.distance{stroke:#69358a;stroke-width:1.6;stroke-dasharray:2 2}
+svg text{font:11px system-ui,sans-serif;fill:#24362b}svg .tag{text-anchor:middle;font-weight:700;paint-order:stroke;stroke:#fffef7;stroke-width:3}
+.note{color:#506358;font-size:14px}.legend{display:flex;flex-wrap:wrap;gap:4px 20px;margin:8px 0}.legend b{font-size:16px}.akey{color:#136782}.bkey{color:#a44d21}.distance-key{color:#69358a}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{border-bottom:1px solid #cdd5ca;padding:5px;text-align:left;vertical-align:top}ul{padding-left:1.25em}code{font-size:.90em}
+@media(max-width:730px){.plots{grid-template-columns:minmax(0,1fr)}main{width:calc(100% - 22px)}}
+@page{size:A4 landscape;margin:12mm}
+@media print{body{background:white}main{width:auto;margin:0;font-size:10pt}.panel{margin:5pt 0;padding:6pt;border-radius:0}.plots{grid-template-columns:repeat(2,minmax(0,1fr));gap:6pt}figure{break-inside:avoid}.note,table{font-size:9pt}h1{font-size:19pt}h2{font-size:13pt}section,figure,tr{break-inside:avoid}}
+</style></head><body><main>
+<header><h1>XY 截线对照 · Z = 2 mm</h1><p>输入模型按导出坐标直接叠放，假定两者处在同一坐标系、采用同一单位。</p></header>
+<section class="panel"><h2>截线边界分离 · 最近边界距离 2 mm</h2><p>此距离只针对当前 Z 平面上的两个截线边界。即使距离为正，一个轮廓仍可能包含另一个；实体净空、装配配合与运动许可需要独立验证。</p></section>
+<section class="panel"><div class="legend"><span class="akey"><b>○</b>  A · Carrier（实线）</span><span class="bkey"><b>□</b>  B · Inclined tab（虚线）</span><span class="distance-key">··· 最近点连线</span></div>
+<div class="plots"><figure><figcaption><strong>完整截面视图</strong></figcaption>
+<svg viewBox="0 0 520 342" role="img" aria-label="完整截面视图，+X 向右，+Y 向上，XY 等比例">
+<defs><clipPath id="clip-full"><rect x="20" y="15" width="480" height="290"/></clipPath></defs>
+<rect class="frame" x="20" y="15" width="480" height="290"/>
+<g clip-path="url(#clip-full)"><path class="cut left" d="M96.364 269.091L260.000 269.091M41.818 269.091L96.364 269.091M260.000 214.545L260.000 50.909M260.000 269.091L260.000 214.545M41.818 50.909L205.455 50.909M205.455 50.909L260.000 50.909M41.818 269.091L41.818 105.455M41.818 105.455L41.818 50.909"/><path class="cut left selected" data-face="6" d="M260.000 214.545L260.000 50.909"/><path class="cut right" d="M396.364 214.545L478.182 214.545M369.091 214.545L396.364 214.545M478.182 187.273L478.182 105.455M478.182 214.545L478.182 187.273M369.091 105.455L450.909 105.455M450.909 105.455L478.182 105.455M369.091 214.545L369.091 132.727M369.091 132.727L369.091 105.455"/><path class="cut right selected" data-face="5" d="M369.091 214.545L396.364 214.545"/><path class="distance" d="M260.000 214.545L369.091 214.545"/><circle class="marker left" cx="260.000" cy="214.545" r="5.5"/><path class="leader" d="M260.000 214.545L244.000 199.545"/><text class="tag" x="244.000" y="199.545">A · f6</text><rect class="marker right" x="366.091" y="211.545" width="6" height="6"/><path class="leader" d="M369.091 214.545L385.091 237.545"/><text class="tag" x="385.091" y="237.545">B · f5</text></g>
+<path class="axis" d="M20 324H129.091M20 321v6M129.091 321v6"/><text x="134.091" y="328">2 mm</text>
+<path class="axis" d="M443 328h34m-5 -3l5 3 -5 3M443 328v-15m-3 5l3 -5 3 5"/>
+<text x="480" y="332">+X</text><text x="423" y="317">+Y</text>
+</svg><p class="note">视窗中心 (X, Y) = (4, 2)，横向跨度 8.8 mm。</p></figure><figure><figcaption><strong>最近点局部视图 · 相对全图 1.83×</strong></figcaption>
+<svg viewBox="0 0 520 342" role="img" aria-label="最近点局部视图 · 相对全图 1.83×，+X 向右，+Y 向上，XY 等比例">
+<defs><clipPath id="clip-zoom"><rect x="20" y="15" width="480" height="290"/></clipPath></defs>
+<rect class="frame" x="20" y="15" width="480" height="290"/>
+<g clip-path="url(#clip-zoom)"><path class="cut left" d="M20.000 260.000L160.000 260.000M160.000 160.000L160.000 15.000M160.000 260.000L160.000 160.000"/><path class="cut left selected" data-face="6" d="M160.000 160.000L160.000 15.000"/><path class="cut right" d="M410.000 160.000L500.000 160.000M360.000 160.000L410.000 160.000M360.000 160.000L360.000 15.000"/><path class="cut right selected" data-face="5" d="M360.000 160.000L410.000 160.000"/><path class="distance" d="M160.000 160.000L360.000 160.000"/><circle class="marker left" cx="160.000" cy="160.000" r="5.5"/><path class="leader" d="M160.000 160.000L144.000 145.000"/><text class="tag" x="144.000" y="145.000">A · f6</text><rect class="marker right" x="357.000" y="157.000" width="6" height="6"/><path class="leader" d="M360.000 160.000L376.000 183.000"/><text class="tag" x="376.000" y="183.000">B · f5</text></g>
+<path class="axis" d="M20 324H120.000M20 321v6M120.000 321v6"/><text x="125.000" y="328">1 mm</text>
+<path class="axis" d="M443 328h34m-5 -3l5 3 -5 3M443 328v-15m-3 5l3 -5 3 5"/>
+<text x="480" y="332">+X</text><text x="423" y="317">+Y</text>
+</svg><p class="note">视窗中心 (X, Y) = (5, 1)，横向跨度 4.8 mm。</p></figure></div></section>
+<section class="panel"><h2>最近点与源面</h2><p class="note">f 为对应 STL 原件的零起始三角面序号，坐标以 mm 表示。输入高度的精确值为 2。</p><ul><li><strong>A · Carrier</strong> · 源面 <code>f6</code> · (X, Y, Z) = <code>(4, 1, 2)</code></li><li><strong>B · Inclined tab</strong> · 源面 <code>f5</code> · (X, Y, Z) = <code>(6, 1, 2)</code></li></ul><p class="note">截集之间的最近点对。距离平方（精确值） <code>4</code> mm²。</p></section>
+<section class="panel"><h2>切面状态与输入文件</h2><table><thead><tr><th>对象</th><th>文件</th><th>切段 / 独点</th><th>状态</th></tr></thead><tbody><tr><th scope="row">A · Carrier</th><td>carrier.stl</td><td>8 / 0</td><td>已取得截线 </td></tr><tr><th scope="row">B · Inclined tab</th><td>inclined-tab.stl</td><td>8 / 0</td><td>已取得截线 </td></tr></tbody></table><p class="note">A · SHA-256 <code>99841d4e23433446a3ef926e14694193b5ac41f2cccd4f5184f59bb1281313ef</code><br>B · SHA-256 <code>86ff38f64ff571c44adebf3fed8880cb6b55d590b1b0cd93708cce112d23a70a</code></p></section>
+</main></body></html>

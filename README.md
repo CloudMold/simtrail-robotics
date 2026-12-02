@@ -48,7 +48,7 @@ An XL330-M077-T and an XL330-M288-T look similar. An isolated read identifies mo
 
 ### Check the printed part before plugging it in
 
-A left bracket and its mirrored right mate can have exactly the same width. Open the three-view drawing to check the part orientation, then look at the two independent caliper readings. The fictional left bracket measures **32.21 and 32.24 mm** against a **31.90–32.10 mm** band. After correction the same piece measures **32.01 and 32.02 mm**. Missing tolerances stay on the receipt alongside the raw readings. [Inspect the drawing](https://karekin.github.io/simtrail-robotics/dimensions/) · [See the failed receipt](https://karekin.github.io/simtrail-robotics/dimensions/receiving-report.html) · [Run a receiving station](docs/dimensional-receiving.md)
+A left bracket and its mirrored right mate can have exactly the same width. Open the three-view drawing to check the part orientation, then look at the two independent caliper readings. The fictional left bracket measures **32.21 and 32.24 mm** against a **31.90–32.10 mm** band. After correction the same piece measures **32.01 and 32.02 mm**. Missing tolerances stay on the receipt alongside the raw readings. [Inspect the drawing](https://karekin.github.io/simtrail-robotics/dimensions/) · [Measure a gap at a named height](https://karekin.github.io/simtrail-robotics/mesh-section/) · [See the failed receipt](https://karekin.github.io/simtrail-robotics/dimensions/receiving-report.html) · [Run a receiving station](docs/dimensional-receiving.md)
 
 ### Why did deleting an empty triangle open the mesh?
 

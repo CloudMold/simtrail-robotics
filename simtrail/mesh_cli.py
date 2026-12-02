@@ -13,6 +13,32 @@ def configure(parser):
     audit = commands.add_parser("audit", help="Inspect the original binary STL.")
     audit.add_argument("source", type=Path)
     audit.add_argument("--out", type=Path)
+    section = commands.add_parser(
+        "section",
+        help="Measure the closest boundaries in a specified horizontal assembly section.",
+    )
+    section.add_argument("left", type=Path)
+    section.add_argument("right", type=Path)
+    section.add_argument("--expect-left-sha256", required=True)
+    section.add_argument("--expect-right-sha256", required=True)
+    section.add_argument(
+        "--z", required=True, help="Plane height in the original exported coordinates."
+    )
+    section.add_argument(
+        "--unit",
+        choices=("model_units", "mm", "in"),
+        default="model_units",
+        help="Unit declared by the owner for both meshes. Coordinates are not rescaled.",
+    )
+    section.add_argument("--format", choices=("json", "html"), default="json")
+    section.add_argument(
+        "--include-segments",
+        action="store_true",
+        help="Include display coordinates in the JSON output.",
+    )
+    section.add_argument("--left-label", default="A")
+    section.add_argument("--right-label", default="B")
+    section.add_argument("--out", type=Path)
     slices = commands.add_parser(
         "compare-slices",
         help="Compare the ordered commands in two local text G-code files.",
@@ -83,6 +109,30 @@ def prepare(source, out, *, expected_source_sha256=None):
 
 
 def execute(args):
+    if args.action == "section":
+        from .mesh_section import compare
+
+        report = compare(
+            args.left,
+            args.right,
+            left_sha256=args.expect_left_sha256,
+            right_sha256=args.expect_right_sha256,
+            z=args.z,
+            unit=args.unit,
+            include_segments=args.format == "html" or args.include_segments,
+        )
+        if args.format == "html":
+            from .mesh_section_report import render
+
+            _write_new(
+                args.out,
+                render(
+                    report, left_label=args.left_label, right_label=args.right_label
+                ),
+            )
+        else:
+            _write_new(args.out, _json(report))
+        return 0 if report["status"] == "MEASURED" else 3
     if args.action == "compare-slices":
         from .toolpath_compare import compare
 

@@ -101,3 +101,17 @@ In the corresponding capture observation, record `values: [0]` only if zero was 
 Allowed pointers select top-level `triangle_count`, `repeated_vertex_faces` or `zero_area_faces`; edge counts can also be selected at the top level, under `/raw_edges`, or under `/raw_edges_without_self_loops`. Examples include `/boundary_edges`, `/raw_edges/non_two_incident_edges`, and `/raw_edges/self_loop_edges`. Bounds, arbitrary metadata and whole arrays cannot act as count criteria. Multiple checks on the same relative file share one audit during an evaluation. The local station accepts up to one million binary STL triangle records per file. Successful evidence is labeled `reaudited_original_stl` and remains digital-design evidence.
 
 A previous plan that selected a field in a saved JSON report still has its original JSON-field semantics. Freeze a separately versioned station plan and acquire a new baseline to upgrade a checked part to original-STL replay.
+
+## Measure a section boundary in assembly coordinates
+
+Two components can meet at their attachment and have a gap lower down. Measure a specified Z plane through the two original parts to see the boundary distance at that height. Both meshes must already be in the same assembly frame and scale. An STL has no built-in length unit; `--unit mm` labels coordinates whose unit you have independently confirmed.
+
+```sh
+simtrail mesh section body.stl moving-part.stl --z 12.5 --unit mm \
+  --expect-left-sha256 "$BODY_SHA" --expect-right-sha256 "$PART_SHA" \
+  --left-label Body --right-label Arm --format html --out section-z12-5.html
+```
+
+JSON output retains the cut height, squared distance, nearest point coordinates and zero-based original face indices. Use `--include-segments` to also export approximate display coordinates for the computed intersections. The calculation uses the stored binary32 vertices and decimal cut height for exact predicates. The displayed distance is rounded. Coincident faces in the plane or an empty intersection set can prevent a reliable boundary measurement; inspect the reason and the selected height. An inconclusive report exits 3, invalid inputs exit 2.
+
+Positive boundary distance can occur even when one closed contour encloses another. A zero result identifies a meeting of the boundaries on that plane. A whole-part minimum may also occur between points at two different heights. To assess motion, establish the actual pivot, axis, moving parts and allowed travel independently. [Worked two-height example](../examples/mesh-section/README.md)

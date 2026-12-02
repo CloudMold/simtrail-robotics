@@ -1,0 +1,24 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>XY 截线对照 · Z = $z $unit</title>
+<style>
+:root{font:16px/1.5 system-ui,"PingFang SC",sans-serif;color:#21392e;background:#f5f4ed}*{box-sizing:border-box}
+main{width:min(1200px,calc(100% - 32px));margin:22px auto 40px}h1,h2,p,figure{margin:0}h1{font-size:clamp(25px,4vw,40px);line-height:1.18}h2{font-size:20px}p{margin-top:6px}.panel{margin:12px 0;background:#fffefa;border:1px solid #cdd5cd;border-radius:9px;padding:clamp(12px,2vw,23px)}
+.plots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.plots.single{grid-template-columns:minmax(0,1fr);max-width:700px}
+figure,td,th,p,li,code{min-width:0;overflow-wrap:anywhere}figure svg{width:100%;height:auto;display:block}.frame{fill:#f8f8ef;stroke:#cdd5ca}
+.cut,.marker,.leader,.distance,.axis{fill:none}.cut{stroke-width:1.6;stroke-linejoin:round}.cut.left,.marker.left{stroke:#136782}.cut.right,.marker.right{stroke:#a44d21}.cut.right{stroke-dasharray:5 2}
+.dot.left{fill:#136782}.dot.right{fill:#a44d21}.cut.selected{stroke-width:3}.marker{stroke-width:2}.leader,.axis{stroke:#4c5b51;stroke-width:1}.distance{stroke:#69358a;stroke-width:1.6;stroke-dasharray:2 2}
+svg text{font:11px system-ui,sans-serif;fill:#24362b}svg .tag{text-anchor:middle;font-weight:700;paint-order:stroke;stroke:#fffef7;stroke-width:3}
+.note{color:#506358;font-size:14px}.legend{display:flex;flex-wrap:wrap;gap:4px 20px;margin:8px 0}.legend b{font-size:16px}.akey{color:#136782}.bkey{color:#a44d21}.distance-key{color:#69358a}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{border-bottom:1px solid #cdd5ca;padding:5px;text-align:left;vertical-align:top}ul{padding-left:1.25em}code{font-size:.90em}
+@media(max-width:730px){.plots{grid-template-columns:minmax(0,1fr)}main{width:calc(100% - 22px)}}
+@page{size:A4 landscape;margin:12mm}
+@media print{body{background:white}main{width:auto;margin:0;font-size:10pt}.panel{margin:5pt 0;padding:6pt;border-radius:0}.plots{grid-template-columns:repeat(2,minmax(0,1fr));gap:6pt}figure{break-inside:avoid}.note,table{font-size:9pt}h1{font-size:19pt}h2{font-size:13pt}section,figure,tr{break-inside:avoid}}
+</style></head><body><main>
+<header><h1>XY 截线对照 · Z = $z $unit</h1><p>输入模型按导出坐标直接叠放，假定两者处在同一坐标系、采用同一单位。</p></header>
+<section class="panel"><h2>$decision</h2><p>此距离只针对当前 Z 平面上的两个截线边界。即使距离为正，一个轮廓仍可能包含另一个；实体净空、装配配合与运动许可需要独立验证。</p></section>
+<section class="panel"><div class="legend"><span class="akey"><b>○</b>  $a（实线）</span><span class="bkey"><b>□</b>  $b（虚线）</span><span class="distance-key">··· 最近点连线</span></div>
+$pictures</section>
+<section class="panel"><h2>最近点与源面</h2><p class="note">f 为对应 STL 原件的零起始三角面序号，坐标以 $unit 表示。输入高度的精确值为 $z_exact。</p>$witness$precision</section>
+<section class="panel"><h2>切面状态与输入文件</h2><table><thead><tr><th>对象</th><th>文件</th><th>切段 / 独点</th><th>状态</th></tr></thead><tbody>$rows</tbody></table><p class="note">A · SHA-256 <code>$left_sha</code><br>B · SHA-256 <code>$right_sha</code></p></section>
+</main></body></html>
