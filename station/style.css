@@ -1,0 +1,273 @@
+:root {
+  --bg: #f5f4ed;
+  --paper: #fffef9;
+  --ink: #162d28;
+  --muted: #56655c;
+  --green: #17624d;
+  --border: #ccd3c7;
+  --bad: #9d3425;
+  --amber: #774d05;
+  font-family: Inter, system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+  font-synthesis: none;
+}
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+body {
+  margin: 0;
+  line-height: 1.55;
+}
+.wrap {
+  width: min(1080px, calc(100% - 48px));
+  margin-inline: auto;
+}
+header {
+  background: var(--paper);
+  border-bottom: 1px solid var(--border);
+}
+nav,
+.section-row,
+.buttons,
+.search {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+nav {
+  min-height: 58px;
+}
+a {
+  color: var(--green);
+  text-underline-offset: 0.2em;
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: auto;
+  font-weight: 750;
+  font-size: 19px;
+  text-decoration: none;
+  color: var(--ink);
+}
+main {
+  padding-block: 36px 48px;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+h1 {
+  font-size: clamp(28px, 3.5vw, 46px);
+  line-height: 1.16;
+  letter-spacing: -0.04em;
+}
+.intro,
+.muted,
+.facts dt {
+  color: var(--muted);
+}
+.intro {
+  margin: 10px 0 24px;
+}
+.panel {
+  margin-bottom: 16px;
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: clamp(18px, 2.4vw, 28px);
+  min-width: 0;
+}
+h2 {
+  font-size: 21px;
+  margin-bottom: 12px;
+}
+h3 {
+  font-size: 17px;
+  margin-block: 18px 8px;
+}
+.layout {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(220px, 0.8fr) minmax(0, 1.2fr);
+  align-items: start;
+}
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 14px;
+  border-radius: 7px;
+  background: #eeefe6;
+  font:
+    13px/1.55 ui-monospace,
+    monospace;
+}
+.facts {
+  display: grid;
+  grid-template-columns: minmax(75px, auto) 1fr;
+  margin: 8px 0 16px;
+  gap: 5px 14px;
+  font-size: 14px;
+}
+.facts dd {
+  overflow-wrap: anywhere;
+  margin: 0;
+}
+button,
+input {
+  font: inherit;
+  max-width: 100%;
+}
+button {
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid #aebbad;
+  border-radius: 6px;
+  padding: 7px 12px;
+  cursor: pointer;
+}
+button.primary {
+  color: white;
+  background: var(--green);
+  border-color: var(--green);
+}
+button:disabled,
+input:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+button:focus-visible,
+summary:focus-visible,
+input:focus-visible,
+a:focus-visible {
+  outline: 3px solid #cd702d;
+  outline-offset: 2px;
+}
+input {
+  border: 1px solid #aebbad;
+  border-radius: 6px;
+  padding: 7px 10px;
+  width: 100%;
+  background: white;
+}
+label {
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+  margin-block: 8px;
+}
+.file input {
+  padding: 6px;
+}
+summary {
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+details {
+  border-top: 1px solid var(--border);
+  padding-block: 10px;
+}
+.buttons {
+  margin-block: 15px 8px;
+}
+.muted {
+  font-size: 14px;
+  margin: 6px 0;
+}
+.section-row {
+  justify-content: space-between;
+}
+.section-row h2 {
+  margin: 0;
+}
+#status:not(:empty) {
+  margin-top: 12px;
+  padding: 8px 12px;
+  background: #eef3ea;
+  overflow-wrap: anywhere;
+}
+#status.error,
+#history-status.error {
+  color: var(--bad);
+}
+.report details:first-child {
+  border-top: none;
+}
+.report summary {
+  font-weight: 600;
+}
+.report details .facts {
+  margin: 8px 5px;
+}
+#result-banner {
+  margin: 14px 0 6px;
+  font-size: 19px;
+  font-weight: 650;
+}
+[data-state="FAIL"] {
+  color: var(--bad);
+}
+[data-state="INCONCLUSIVE"] {
+  color: var(--amber);
+}
+[data-state="PASS"] {
+  color: var(--green);
+}
+#comparison,
+li,
+#setup p {
+  overflow-wrap: anywhere;
+}
+.search {
+  align-items: end;
+}
+.search label {
+  min-width: min(250px, 100%);
+  margin-bottom: 0;
+}
+#history-list {
+  padding: 0;
+  list-style: none;
+}
+#history-list li {
+  border-top: 1px solid var(--border);
+  padding-block: 12px;
+}
+.history-id {
+  display: block;
+  font-size: 13px;
+  color: var(--muted);
+  margin: 3px 0;
+}
+ul {
+  padding-inline-start: 1.25em;
+}
+@media (max-width: 680px) {
+  .wrap {
+    width: calc(100% - 28px);
+  }
+  main {
+    padding-top: 25px;
+  }
+  .layout {
+    display: block;
+  }
+  .facts {
+    font-size: 13px;
+  }
+  nav {
+    gap: 8px;
+    font-size: 13px;
+  }
+  .brand {
+    font-size: 17px;
+  }
+}

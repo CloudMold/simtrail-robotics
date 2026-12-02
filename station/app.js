@@ -1,0 +1,698 @@
+const $ = (id) => document.getElementById(id);
+const text = {
+  zh: {
+    title: "本地质量工作台",
+    intro: "按当前工位的计划检查采集记录与证据附件，修正后可复测同一设备。",
+    example: "公开体检示例",
+    connect: "正在检查本地工位",
+    localSetup: "启动本地工位",
+    publicSetup: "在本机打开工作台",
+    unavailable: "暂时无法连接工位",
+    offlineHint: "请确认本机服务正在运行，并以 --plan 指定验收计划。",
+    publicHint: "公开网页提供启动说明。设备记录、附件和账本由你在本机管理。",
+    emptyHint: "此服务尚未加载验收计划。按下面的命令启动自己的工位。",
+    paths:
+      "在本机用实际计划文件、证据目录及账本路径替换示例路径，再打开终端显示的工作台地址。",
+    retry: "重新连接",
+    activePlan: "当前验收计划",
+    required: "本阶段必检项",
+    template: "下载空白采集模板 ↓",
+    capture: "采集与复测",
+    choose: "选择本地采集 JSON",
+    fileHint: "选择文件后，点击评估或保存才会将原始采集发送到此本机工位。",
+    evaluate: "评估本次采集",
+    initial: "保存为初检",
+    retest: "登记复测",
+    parent: "前次记录编号",
+    action: "本次处理说明（选填）",
+    saveRetest: "比较并保存复测",
+    assessment: "本次采集报告",
+    archivedReport: "归档报告",
+    viewReport: "查看归档报告",
+    changeNote: "处理说明",
+    comparisonOutcome: "前后结论",
+    download: "导出 JSON ↓",
+    checks: "检查明细",
+    history: "设备历史",
+    serial: "设备序列号",
+    search: "查询历史",
+    profile: "机型配方",
+    hardware_revision: "硬件修订",
+    fixture_id: "治具",
+    fixture_revision: "治具修订",
+    stage: "验收阶段",
+    source: "证据来源",
+    firmware: "固件",
+    run_id: "采集批次",
+    recorded_at: "采集时间",
+    recipe_sha256: "配方摘要",
+    record_id: "账本记录编号",
+    writable: "归档和复测仅写入启动时选定的本地账本。",
+    readOnly: "当前工位只评估采集。添加 --ledger 参数后可归档和复测。",
+    pending: "正在处理…",
+    sampleReady: "已选择文件，等待操作。",
+    doneEval: "评估完成，尚未归档。",
+    doneSaved: "记录已存入本地账本。",
+    fileError: "请选择 1 至 2,000,000 字节的 JSON 采集文件。",
+    badFile: "文件必须是有效的 JSON 对象。",
+    badResponse: "本地工位返回了无法显示的数据。",
+    missing: "未提供",
+    PASS: "符合配方",
+    FAIL: "发现异常",
+    INCONCLUSIVE: "证据不足",
+    reason: "判定依据",
+    expected: "预期",
+    measured: "实测",
+    within_rule: "读数符合当前验收标准。",
+    outside_rule: "读数超出当前验收标准。请核对预期范围与实测值。",
+    criterion_unresolved: "本项尚缺验收标准，需要先确认标准并更新计划。",
+    missing_or_invalid_observation: "本项缺少完整采集记录。",
+    observation_identity: "读数来源或采集批次与本次记录不一致。",
+    unit_mismatch: "读数的单位与计划不一致。",
+    unverified_artifact: "原始证据校验未通过，请检查下面的附件与校验原因。",
+    sample_count: "采样数量不符合计划要求。",
+    invalid_value: "读数类型与本项要求不符。",
+    awaiting_identified_capture:
+      "请先提供与当前计划匹配的设备、批次和采集记录，再判定本项。",
+    capture_identity: "采集格式、设备修订、证据来源、批次或计划摘要不匹配。",
+    evidence: "证据摘要",
+    sourceNote: "本报告供人工复核，最终放行由验收人员决定。",
+    basis: "标准来源",
+    provenance: "读数来源",
+    matched_attachment_json: "已与附件中的读数核对",
+    operator_reported: "由采集记录填报",
+    VERIFIED: "校验通过",
+    UNVERIFIED: "未通过校验",
+    ref: "附件",
+    sha256: "SHA-256",
+    pointer: "附件内字段",
+    changed: "状态变化",
+    unchanged: "状态未变",
+    noRows: "没有找到此设备的记录。",
+    useParent: "选为复测基线",
+    picked: "已选择前次记录。请选择本次新采集并登记复测。",
+    initialKind: "初检",
+    retestKind: "复测",
+    historyRows: "条记录",
+    hardware: "实物",
+    synthetic: "合成",
+    "digital-design": "数字设计",
+  },
+  en: {
+    title: "Local quality station",
+    intro:
+      "Evaluate a capture and its evidence against the loaded plan, then compare a retest of the same unit.",
+    example: "Public inspection demo",
+    connect: "Checking the local station",
+    localSetup: "Start a local station",
+    publicSetup: "Open the station on your computer",
+    unavailable: "Station unavailable",
+    offlineHint:
+      "Check that the local server is running with an inspection plan selected using --plan.",
+    publicHint:
+      "This public page provides setup instructions. Device evidence and the ledger stay on your computer.",
+    emptyHint:
+      "This server has no inspection plan loaded. Start your own station with the command below.",
+    paths:
+      "Replace the example paths with your plan, evidence directory and ledger. Open the station address printed in the terminal.",
+    retry: "Reconnect",
+    activePlan: "Loaded inspection plan",
+    required: "Required checks for this stage",
+    template: "Download capture template ↓",
+    capture: "Capture and retest",
+    choose: "Select local capture JSON",
+    fileHint:
+      "A file is sent to this local station only when you choose Evaluate or Save.",
+    evaluate: "Evaluate capture",
+    initial: "Save as initial inspection",
+    retest: "Record a retest",
+    parent: "Previous record ID",
+    action: "Correction note (optional)",
+    saveRetest: "Compare and save retest",
+    assessment: "Current capture report",
+    archivedReport: "Archived inspection report",
+    viewReport: "View archived report",
+    changeNote: "Correction note",
+    comparisonOutcome: "Before and after",
+    download: "Export JSON ↓",
+    checks: "Check results",
+    history: "Device history",
+    serial: "Unit serial",
+    search: "Find records",
+    profile: "Profile",
+    hardware_revision: "Hardware revision",
+    fixture_id: "Fixture",
+    fixture_revision: "Fixture revision",
+    stage: "Stage",
+    source: "Evidence source",
+    firmware: "Firmware",
+    run_id: "Capture run",
+    recorded_at: "Captured at",
+    recipe_sha256: "Plan digest",
+    record_id: "Ledger record ID",
+    writable: "Saving uses the local ledger chosen at startup.",
+    readOnly:
+      "This station is evaluation-only. Start with --ledger to save records and retest.",
+    pending: "Working…",
+    sampleReady: "File selected. Choose an action.",
+    doneEval: "Evaluation complete. No ledger record saved.",
+    doneSaved: "Saved in the local ledger.",
+    fileError: "Choose a JSON capture file between 1 and 2,000,000 bytes.",
+    badFile: "The capture must be a valid JSON object.",
+    awaiting_identified_capture:
+      "Provide an identified capture for this unit and the selected plan to evaluate this check.",
+    badResponse: "Unsupported response from the local station.",
+    missing: "Missing",
+    PASS: "Pass",
+    FAIL: "Fail",
+    INCONCLUSIVE: "Inconclusive",
+    reason: "Reason",
+    expected: "Expected",
+    measured: "Measured",
+    evidence: "Evidence details",
+    sourceNote:
+      "For human review. A responsible operator makes the release decision.",
+    basis: "Rule basis",
+    provenance: "Reading provenance",
+    matched_attachment_json: "Matched to readings in the attachment",
+    operator_reported: "Reported by the capture",
+    VERIFIED: "Verified",
+    UNVERIFIED: "Unverified",
+    ref: "Attachment",
+    sha256: "SHA-256",
+    pointer: "Field in attachment",
+    changed: "Changed",
+    unchanged: "Unchanged",
+    noRows: "No records found for this unit.",
+    useParent: "Use for retest",
+    picked:
+      "Previous record selected. Choose a new capture and save the retest.",
+    initialKind: "Initial",
+    retestKind: "Retest",
+    historyRows: "records",
+    hardware: "Hardware",
+    synthetic: "Synthetic",
+    "digital-design": "Digital design",
+  },
+};
+
+const state = {
+  lang: "zh",
+  plan: null,
+  template: null,
+  writable: false,
+  raw: "",
+  capture: null,
+  envelope: null,
+  history: null,
+  busy: false,
+  token: 0,
+  historyToken: 0,
+  reportToken: 0,
+  setup: "connect",
+};
+const local =
+  ["127.0.0.1", "localhost", "[::1]"].includes(location.hostname) &&
+  ["http:", "https:"].includes(location.protocol);
+const t = (k) =>
+  typeof k === "string" && Object.hasOwn(text[state.lang], k)
+    ? text[state.lang][k]
+    : k;
+const statuses = ["FAIL", "INCONCLUSIVE", "PASS"];
+const isObject = (x) =>
+  x !== null && typeof x === "object" && !Array.isArray(x);
+
+function el(tag, content) {
+  const node = document.createElement(tag);
+  if (content !== undefined) node.textContent = content;
+  return node;
+}
+function display(value) {
+  if (value === undefined || value === null || value === "")
+    return t("missing");
+  if (typeof value === "object") return JSON.stringify(value, null, 2);
+  return String(value);
+}
+function facts(container, pairs) {
+  container.replaceChildren();
+  for (const [label, value] of pairs) {
+    container.append(el("dt", label), el("dd", display(value)));
+  }
+}
+function message(value, error = false) {
+  $("status").textContent = value;
+  $("status").classList.toggle("error", error);
+}
+async function api(path, options) {
+  if (!local) throw new Error(t("publicHint"));
+  const response = await fetch(path, {
+    cache: "no-store",
+    credentials: "same-origin",
+    redirect: "error",
+    ...options,
+  });
+  const json = await response.json().catch(() => {
+    throw new Error(t("badResponse"));
+  });
+  if (!response.ok) throw new Error(json?.error || "HTTP " + response.status);
+  return json;
+}
+function download(value, filename) {
+  const url = URL.createObjectURL(
+    new Blob([JSON.stringify(value, null, 2) + "\n"], {
+      type: "application/json",
+    }),
+  );
+  const link = el("a");
+  link.href = url;
+  link.download = filename;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function stateLabel(value) {
+  const label = el(
+    "strong",
+    statuses.includes(value) ? t(value) : display(value),
+  );
+  label.dataset.state = value;
+  return label;
+}
+function setupView() {
+  $("station").hidden = !!state.setup;
+  $("setup").hidden = !state.setup;
+  if (!state.setup) return;
+  $("setup-title").textContent = t(state.setup);
+  const pending = state.setup === "connect";
+  $("setup-text").textContent = pending
+    ? ""
+    : t(
+        state.setup === "unavailable"
+          ? "offlineHint"
+          : local
+            ? "emptyHint"
+            : "publicHint",
+      );
+  $("launch").hidden = pending;
+  $("retry").hidden = pending || !local;
+}
+function drawPlan() {
+  if (!state.plan) return;
+  const p = state.plan;
+  facts(
+    $("plan-facts"),
+    [
+      "profile",
+      "stage",
+      "hardware_revision",
+      "fixture_id",
+      "fixture_revision",
+      "recipe_sha256",
+    ].map((k) => [
+      t(k),
+      k === "recipe_sha256" ? state.template.plan_sha256 : p[k],
+    ]),
+  );
+  $("plan-checks").replaceChildren(
+    ...p.checks.map((c) => el("li", c.label || c.id)),
+  );
+  $("permission").textContent = t(state.writable ? "writable" : "readOnly");
+  $("retest-section").hidden =
+    $("history-section").hidden =
+    $("initial").hidden =
+      !state.writable;
+}
+function drawInput() {
+  const c = state.capture;
+  $("capture-facts").hidden = !c;
+  if (c)
+    facts($("capture-facts"), [
+      [t("serial"), c.unit_id],
+      [t("source"), t(c.source || "missing")],
+      [t("run_id"), c.run_id],
+      [t("firmware"), c.firmware],
+      [t("recorded_at"), c.recorded_at],
+    ]);
+  const can = !!(state.plan && c && !state.busy);
+  $("evaluate").disabled = !can;
+  $("initial").disabled = !can || !state.writable;
+  $("retest").disabled = !can || !state.writable || !$("parent").value.trim();
+  $("file").disabled = state.busy;
+  for (const button of $("history-list").querySelectorAll("button"))
+    button.disabled = state.busy;
+}
+function drawReport() {
+  const data = state.envelope;
+  $("report-section").hidden = !data;
+  if (!data) return;
+  const report = data.report || data;
+  $("report-title").textContent = t(
+    data.record_id ? "archivedReport" : "assessment",
+  );
+  const banner = $("result-banner");
+  banner.replaceChildren(stateLabel(report.status));
+  const count = statuses
+    .map(
+      (s) =>
+        t(s) +
+        " " +
+        (report.counts?.[s] ??
+          report.checks.filter((c) => c.status === s).length),
+    )
+    .join(" · ");
+  banner.append(el("small", "  " + count));
+  const metadata = [
+    [t("serial"), report.unit_id],
+    [t("run_id"), report.run_id],
+    [t("firmware"), report.firmware],
+    [t("recorded_at"), report.recorded_at],
+    [t("source"), t(report.source || "missing")],
+    [t("recipe_sha256"), report.recipe_sha256],
+  ];
+  if (data.record_id) metadata.push([t("record_id"), data.record_id]);
+  if (data.parent_id) metadata.push([t("parent"), data.parent_id]);
+  if (data.action_note) metadata.push([t("changeNote"), data.action_note]);
+  facts($("result-facts"), metadata);
+  const compare = data.comparison;
+  const slot = $("comparison");
+  slot.replaceChildren();
+  if (compare) {
+    const changed = Array.isArray(compare.changes) ? compare.changes : [];
+    slot.append(el("h3", t("changed") + " · " + changed.length));
+    slot.append(
+      el(
+        "p",
+        t("comparisonOutcome") +
+          " · " +
+          t(compare.before_status) +
+          " → " +
+          t(compare.after_status),
+      ),
+    );
+    const list = el("ul");
+    for (const c of changed)
+      list.append(
+        el("li", display(c.id) + "  " + t(c.before) + " → " + t(c.after)),
+      );
+    slot.append(
+      list,
+      el("p", t("unchanged") + " " + display(compare.unchanged)),
+    );
+  }
+  const items = $("items");
+  items.replaceChildren();
+  const ordered = [...report.checks].sort(
+    (a, b) => statuses.indexOf(a.status) - statuses.indexOf(b.status),
+  );
+  for (const c of ordered) {
+    const detail = el("details");
+    detail.open = c.status !== "PASS";
+    const summary = el("summary");
+    summary.append(
+      stateLabel(c.status),
+      document.createTextNode("  " + display(c.label || c.id)),
+    );
+    const info = el("dl");
+    info.className = "facts";
+    facts(
+      info,
+      [
+        [t("reason"), t(c.code) !== c.code ? t(c.code) : c.reason],
+        [t("expected"), c.expected],
+        [t("measured"), c.measured],
+        [t("basis"), c.basis],
+        [t("provenance"), c.value_provenance && t(c.value_provenance)],
+      ].filter(([, v]) => v !== undefined && v !== null),
+    );
+    detail.append(summary, info);
+    if (c.evidence && Object.keys(c.evidence).length) {
+      const sub = el("details");
+      const evidence = c.evidence;
+      const values = el("dl");
+      values.className = "facts";
+      facts(
+        values,
+        ["ref", "sha256", "pointer", "reason"]
+          .filter((key) => evidence[key] != null)
+          .map((key) => [t(key), evidence[key]]),
+      );
+      sub.append(
+        el("summary", t("evidence") + " · " + t(evidence.status)),
+        values,
+      );
+      detail.append(sub);
+    }
+    items.append(detail);
+  }
+  items.append(el("p", t("sourceNote")));
+}
+function drawHistory() {
+  const rows = state.history;
+  const list = $("history-list");
+  list.replaceChildren();
+  if (rows === null) return;
+  $("history-status").textContent = rows.length
+    ? rows.length + " " + t("historyRows")
+    : t("noRows");
+  for (const r of [...rows].reverse()) {
+    const li = el("li");
+    li.append(
+      stateLabel(r.status),
+      document.createTextNode(
+        "  " +
+          t(r.kind === "retest" ? "retestKind" : "initialKind") +
+          " · " +
+          display(r.captured_at),
+      ),
+    );
+    const id = el("code", r.record_id);
+    id.className = "history-id";
+    li.append(id);
+    if (r.stage)
+      li.append(
+        el(
+          "p",
+          display(r.profile) + " · " + display(r.stage) + " · " + t(r.source),
+        ),
+      );
+    const view = el("button", t("viewReport"));
+    view.type = "button";
+    view.disabled = state.busy;
+    view.addEventListener("click", () => viewRecord(r.record_id));
+    const use = el("button", t("useParent"));
+    use.type = "button";
+    use.disabled = state.busy;
+    use.addEventListener("click", () => {
+      $("parent").value = r.record_id;
+      $("retest-section").open = true;
+      drawInput();
+      message(t("picked"));
+      $("parent").focus();
+    });
+    const buttons = el("div");
+    buttons.className = "buttons";
+    buttons.append(view, use);
+    li.append(buttons);
+    list.append(li);
+  }
+}
+async function viewRecord(id) {
+  if (state.busy) return;
+  const token = ++state.reportToken;
+  const historyToken = state.historyToken;
+  state.envelope = null;
+  drawReport();
+  try {
+    const data = await api("/api/station/record?id=" + encodeURIComponent(id));
+    if (token !== state.reportToken || historyToken !== state.historyToken)
+      return;
+    if (
+      data?.record_id !== id ||
+      !Array.isArray(data.report?.checks) ||
+      !statuses.includes(data.report.status)
+    )
+      throw new Error(t("badResponse"));
+    state.envelope = data;
+    drawHistory();
+    drawReport();
+    $("report-title").focus();
+  } catch (e) {
+    if (token === state.reportToken && historyToken === state.historyToken)
+      $("history-status").textContent = e.message;
+  }
+}
+function translate() {
+  document.documentElement.lang = state.lang === "zh" ? "zh-CN" : "en";
+  document.title = t("title") + " · SimTrail";
+  for (const n of document.querySelectorAll("[data-i]"))
+    n.textContent = t(n.dataset.i);
+  $("language").textContent = state.lang === "zh" ? "English" : "中文";
+  setupView();
+  drawPlan();
+  drawInput();
+  drawReport();
+  drawHistory();
+}
+async function connect() {
+  state.setup = local ? "connect" : "publicSetup";
+  setupView();
+  if (!local) return;
+  try {
+    const s = await api("/api/station");
+    if (s.configured === false) {
+      state.setup = "localSetup";
+      setupView();
+      return;
+    }
+    if (
+      s.configured !== true ||
+      !Array.isArray(s.plan?.checks) ||
+      !isObject(s.template)
+    )
+      throw new Error(t("badResponse"));
+    state.plan = s.plan;
+    state.template = s.template;
+    state.writable = s.writable === true;
+    state.setup = null;
+    translate();
+  } catch (e) {
+    state.setup = "unavailable";
+    setupView();
+  }
+}
+
+$("retry").addEventListener("click", connect);
+$("language").addEventListener("click", () => {
+  state.lang = state.lang === "zh" ? "en" : "zh";
+  translate();
+});
+$("template").addEventListener("click", () => {
+  if (state.template) download(state.template, "quality-capture-template.json");
+});
+$("download").addEventListener("click", () => {
+  if (state.envelope) download(state.envelope, "quality-report.json");
+});
+$("parent").addEventListener("input", drawInput);
+$("file").addEventListener("change", async () => {
+  const token = ++state.token;
+  ++state.reportToken;
+  const file = $("file").files[0];
+  state.raw = "";
+  state.capture = null;
+  state.envelope = null;
+  message("");
+  drawInput();
+  drawReport();
+  if (!file) return;
+  try {
+    if (!file.size || file.size > 2000000) throw new Error(t("fileError"));
+    const raw = await file.text();
+    const capture = JSON.parse(raw);
+    if (!isObject(capture)) throw new Error(t("badFile"));
+    if (token !== state.token) return;
+    state.raw = raw;
+    state.capture = capture;
+    const unit = typeof capture.unit_id === "string" ? capture.unit_id : "";
+    if ($("serial").value !== unit) {
+      $("serial").value = unit;
+      $("parent").value = "";
+      $("action").value = "";
+      clearHistory();
+    }
+    drawInput();
+    message(t("sampleReady"));
+  } catch (e) {
+    if (token === state.token) message(e.message || t("badFile"), true);
+  }
+});
+async function submit(kind) {
+  if (
+    !state.raw ||
+    state.busy ||
+    !state.plan ||
+    (!state.writable && kind !== "evaluate")
+  )
+    return;
+  const against = $("parent").value.trim();
+  if (kind === "retest" && !against) return;
+  ++state.reportToken;
+  state.busy = true;
+  state.envelope = null;
+  drawReport();
+  message(t("pending"));
+  drawInput();
+  const note = $("action").value.trim();
+  // Keep the capture text intact so the server can reject duplicate JSON keys.
+  const body =
+    kind === "retest"
+      ? '{"capture":' +
+        state.raw +
+        ',"against":' +
+        JSON.stringify(against) +
+        (note ? ',"action":' + JSON.stringify(note) : "") +
+        "}"
+      : state.raw;
+  try {
+    const data = await api("/api/station/" + kind, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body,
+    });
+    const report = data?.report || data;
+    if (
+      !isObject(report) ||
+      !Array.isArray(report.checks) ||
+      !statuses.includes(report.status)
+    )
+      throw new Error(t("badResponse"));
+    state.envelope = data;
+    drawReport();
+    message(t(kind === "evaluate" ? "doneEval" : "doneSaved"));
+    if (data.record_id) {
+      $("parent").value = data.record_id;
+      if (report.unit_id) $("serial").value = report.unit_id;
+      await findHistory();
+    }
+  } catch (e) {
+    message(e.message || t("badResponse"), true);
+  } finally {
+    state.busy = false;
+    drawInput();
+  }
+}
+async function findHistory() {
+  const token = ++state.historyToken;
+  const unit = $("serial").value.trim();
+  if (!unit || !state.writable) return;
+  $("history-status").textContent = t("pending");
+  state.history = null;
+  drawHistory();
+  try {
+    const json = await api(
+      "/api/station/history?unit=" + encodeURIComponent(unit),
+    );
+    if (!Array.isArray(json.records)) throw new Error(t("badResponse"));
+    if (token !== state.historyToken) return;
+    state.history = json.records;
+    drawHistory();
+  } catch (e) {
+    if (token === state.historyToken)
+      $("history-status").textContent = e.message;
+  }
+}
+$("history-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  void findHistory();
+});
+function clearHistory() {
+  ++state.historyToken;
+  state.history = null;
+  $("history-status").textContent = "";
+  drawHistory();
+}
+$("serial").addEventListener("input", clearHistory);
+for (const kind of ["evaluate", "initial", "retest"])
+  $(kind).addEventListener("click", () =>
+    submit(kind === "initial" ? "run" : kind),
+  );
+translate();
+void connect();
