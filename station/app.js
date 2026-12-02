@@ -64,6 +64,22 @@ const text = {
     expected: "预期",
     measured: "实测",
     reader_batch_incomplete: "已核验所提交的证据。请补齐下方列出的试次或判读。若需再次采集，请另行登记新批次。",
+    dimensional_criterion: "已核验原件，按冻结的尺寸计划逐轴判断。",
+    replayed_dimensional_acquisition: "从原始模型、摆位和尺寸读数复算",
+    dimPart: "部件 / 侧别", dimCadDigest: "参考模型 SHA-256", dimPolicyDigest: "冻结策略 SHA-256", dimCaptureDigest: "原始测量表 SHA-256",
+    dimPiece: "本件编号", dimLot: "批号", dimInstrument: "量具",
+    dimAxis: "测量轴", dimNominal: "送印名义尺寸", dimLimits: "计划限值（含端点）",
+    dimSetups: "已核摆位 / 要求", dimSpread: "重复读数极差", dimRead: "摆位 / 读数",
+    operator_worksheet: "操作员录入", instrument_export: "核对后的仪器导出文件", dimMethod: "原始读数来源",
+    dimValue: "原始读数", dimDeviation: "与名义尺寸的偏差", dimInterval: "测量区间",
+    dimPending: "尚无批准的限值", dimUnknown: "待确认", dimUncertainty: "测量不确定度",
+    dimIssues: "待处理事项", dimInstructions: "测量方法",
+    unknown_tolerance: "工程限值尚未确定", unverified_tolerance: "待提供批准的公差依据",
+    unverified_print_job: "待核实实际送印资料", unverified_calibration: "待核量具校准",
+    unknown_cad_unit: "待确认模型单位", unknown_print_scale: "待确认送印缩放",
+    unknown_uncertainty: "待确认测量不确定度", unverified_setup: "待核摆位原件",
+    insufficient_independent_setups: "需补独立摆位", inconsistent_repeats: "重复摆位的读数相互冲突",
+    uncertainty_overlaps_limit: "测量区间跨过限值", missing_readings: "没有该轴读数",
     batchTrials: "有效试次 / 登记试次",
     batchReaders: "有有效读数的读者 / 登记人数",
     batchRounds: "每人轮数",
@@ -184,6 +200,22 @@ const text = {
     expected: "Expected",
     measured: "Measured",
     reader_batch_incomplete: "The submitted evidence has been verified. Complete the listed trials or readings. Register a fresh run if recording again.",
+    dimensional_criterion: "Originals verified and each axis compared with the selected dimensional policy.",
+    replayed_dimensional_acquisition: "Replayed from the original mesh, setups and readings",
+    dimPart: "Part / side", dimCadDigest: "Reference mesh SHA-256", dimPolicyDigest: "Frozen station policy SHA-256", dimCaptureDigest: "Original acquisition SHA-256",
+    dimPiece: "Piece ID", dimLot: "Lot", dimInstrument: "Instrument",
+    dimAxis: "Axis", dimNominal: "Nominal print span", dimLimits: "Acceptance limits (inclusive)",
+    dimSetups: "Verified / required setups", dimSpread: "Reading spread", dimRead: "Setup / reading",
+    operator_worksheet: "Operator worksheet", instrument_export: "Verified instrument export", dimMethod: "Origin of raw readings",
+    dimValue: "Raw reading", dimDeviation: "Deviation from nominal", dimInterval: "Measurement interval",
+    dimPending: "No approved limits yet", dimUnknown: "Pending", dimUncertainty: "Measurement uncertainty",
+    dimIssues: "Items to resolve", dimInstructions: "Measurement instructions",
+    unknown_tolerance: "Engineering limits pending", unverified_tolerance: "Supply the approved tolerance basis",
+    unverified_print_job: "Confirm the print dispatch", unverified_calibration: "Verify instrument calibration",
+    unknown_cad_unit: "Confirm the CAD unit", unknown_print_scale: "Confirm the print scale",
+    unknown_uncertainty: "Confirm measurement uncertainty", unverified_setup: "Verify setup evidence",
+    insufficient_independent_setups: "Supply independent setups", inconsistent_repeats: "Repeated setups give conflicting readings",
+    uncertainty_overlaps_limit: "The uncertainty interval crosses a limit", missing_readings: "No readings for this axis",
     batchTrials: "Eligible / registered trials",
     batchReaders: "Readers with scored reads / registered",
     batchRounds: "Rounds per reader",
@@ -368,8 +400,53 @@ function drawInput() {
   for (const button of $("history-list").querySelectorAll("button"))
     button.disabled = state.busy;
 }
-function batchMeasurements(check) {
+function lengthMm(nm) {
+  if (!Number.isSafeInteger(nm)) return t("dimUnknown");
+  return (nm / 1e6).toLocaleString(state.lang, { maximumFractionDigits: 6 }) + " mm";
+}
+
+function drawDimensionalAxes(detail, measurement) {
+  for (const axis of measurement.axes || []) {
+    const part = el("details");
+    part.open = axis.status !== "PASS";
+    const title = el("summary");
+    title.append(stateLabel(axis.status), document.createTextNode("  " + t("dimAxis") + " " + axis.axis.toUpperCase()));
+    const info = el("dl");
+    info.className = "facts";
+    const limits = [
+      axis.lower_nm == null ? null : "≥ " + lengthMm(axis.lower_nm),
+      axis.upper_nm == null ? null : "≤ " + lengthMm(axis.upper_nm),
+    ].filter(Boolean).join(" · ");
+    const rows = [
+      [t("dimNominal"), lengthMm(axis.nominal_nm)],
+      [t("dimLimits"), limits || t("dimPending")],
+      [t("dimSetups"), `${axis.setup_count} / ${axis.min_setups}`],
+      [t("dimSpread"), lengthMm(axis.spread_nm)],
+      [t("basis"), axis.basis],
+    ];
+    if (axis.measurement_instruction) rows.push([t("dimInstructions"), axis.measurement_instruction]);
+    if (axis.issues?.length) rows.push([t("dimIssues"), axis.issues.map(t).join(" · ")]);
+    for (const reading of axis.readings) {
+      rows.push([t("dimRead"), reading.setup_id + " / " + reading.reading_id],
+        [t("dimValue"), reading.value + " " + reading.unit + (reading.unit !== "mm" ? " · " + lengthMm(reading.value_nm) : "")],
+        [t("dimDeviation"), lengthMm(reading.deviation_nm)],
+        [t("dimInterval"), reading.lower_nm == null || reading.upper_nm == null ? t("dimUnknown")
+          : lengthMm(reading.lower_nm) + " – " + lengthMm(reading.upper_nm)]);
+    }
+    facts(info, rows);
+    part.append(title, info);
+    detail.append(part);
+  }
+}
+
+function measurementFacts(check) {
   const m = check.measured;
+  if (check.category === "dimensional" && isObject(m))
+    return [
+      [t("dimPart"), m.part_id + " / " + m.side],
+      [t("dimPiece"), m.piece_id], [t("dimLot"), m.lot_id], [t("dimInstrument"), m.instrument_id],
+      [t("dimUncertainty"), lengthMm(m.uncertainty_nm)], [t("dimMethod"), t(m.acquisition_method)],
+    ];
   if (check.category !== "reader_batch" || !isObject(m))
     return [[t("measured"), m]];
   const ms = (ns) => (ns / 1e6).toLocaleString(state.lang, { maximumFractionDigits: 6 });
@@ -465,12 +542,13 @@ function drawReport() {
       [
         [t("reason"), t(c.code) !== c.code ? t(c.code) : c.reason],
         [t("expected"), c.expected],
-        ...batchMeasurements(c),
+        ...measurementFacts(c),
         [t("basis"), c.basis],
         [t("provenance"), c.value_provenance && t(c.value_provenance)],
       ].filter(([, v]) => v !== undefined && v !== null),
     );
     detail.append(summary, info);
+    if (c.category === "dimensional" && isObject(c.measured)) drawDimensionalAxes(detail, c.measured);
     if (c.evidence && Object.keys(c.evidence).length) {
       const sub = el("details");
       const evidence = c.evidence;
@@ -483,7 +561,10 @@ function drawReport() {
             .filter((key) => evidence[key] != null)
             .map((key) => [t(key), evidence[key]]),
           [t("registeredAt"), evidence.batch?.registered_at],
-          [t("registrationDigest"), evidence.batch?.registration_sha256],
+          [t("registrationDigest"), evidence.batch?.registration_sha256 ?? evidence.dimensions?.registration_sha256],
+          [t("dimCadDigest"), evidence.dimensions?.cad_sha256],
+          [t("dimPolicyDigest"), evidence.dimensions?.station_policy_sha256],
+          [t("dimCaptureDigest"), evidence.dimensions?.acquisition_sha256],
         ].filter(([, value]) => value != null),
       );
       sub.append(
@@ -525,6 +606,9 @@ function drawHistory() {
           display(r.profile) + " · " + display(r.stage) + " · " + t(r.source),
         ),
       );
+    for (const part of Object.values(r.dimensional_pieces || {}))
+      if (part) li.append(el("p", [part.part_id, part.side, t("dimPiece") + " " + part.piece_id,
+        t("dimLot") + " " + part.lot_id].join(" · ")));
     const view = el("button", t("viewReport"));
     view.type = "button";
     view.disabled = state.busy;
