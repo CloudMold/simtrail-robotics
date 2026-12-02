@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'sha256-$style_hash'; script-src 'sha256-$script_hash'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>零件到货尺寸采集单 · SimTrail</title><style>$style</style>
+</head><body><main>
+<h1>零件到货尺寸采集单</h1><p>每份工作单对应一件已登记的零件。核对标签、摆放实物、填写量具读数后，导出给本机工位。</p>
+<section class="panel"><h2>本单要求</h2><dl id="plan"></dl>
+<details><summary>查看计划与注册摘要</summary><dl id="digests"></dl></details></section>
+<section class="panel"><h2>测哪一段</h2>
+<p>先按图纸、实物标记和治具基准确认 X、Y、Z 的方向。让量具的两平行量面垂直于指定轴，轻靠零件沿该方向最外侧的两端，读取整体跨度。曲面、软料或突出件的接触方式按下列说明执行。</p>
+<p class="note">模型外形尺寸用于参考。公差来自负责方批准的计划。端点、基准或公差缺少依据时，保留缺项，等待确认。</p>
+<div id="axis-guide"></div></section>
+<section class="panel"><h2>核对实物与仪器</h2>
+<p class="note">从标签或工单填入实际编号。设备、批次或零件与本单不符时，请换用对应的工作单。</p>
+<div class="grid">
+<label>母机或装配单元编号<input id="unit" autocomplete="off"></label>
+<label>零件唯一序列号<input id="piece" autocomplete="off"></label>
+<label>实物批次号<input id="lot" autocomplete="off"></label>
+<label>实用量具编号<input id="instrument" autocomplete="off"></label>
+<label>操作员编号<input id="operator" autocomplete="off"></label>
+<label>实际测量时间（含时区）<input id="recorded" autocomplete="off" placeholder="YYYY-MM-DDThh:mm:ss+08:00"></label>
+</div><button type="button" id="now">使用当前时间</button></section>
+<section class="panel"><h2>逐次摆位记录</h2>
+<p>先按治具基准就位，记录实际读数并拍照。下一次先移开实物，再重新定位。连续读同一次摆位时，使用同一摆位编号。</p>
+<p class="note">把各次原始 PNG/JPEG 照片保存在工位证据目录中，再选择照片并填写相对路径。此页只在本机计算摘要。缺少照片可留空，工位会检查证据完整性。</p>
+<div id="setups"></div><button type="button" id="add">新增一次独立摆位</button></section>
+<footer class="panel"><button type="button" id="export" class="primary">导出原始采集 JSON</button><p id="message" role="status" aria-live="polite"></p></footer>
+</main><script type="application/json" id="packet">$packet</script><script>$script</script></body></html>

@@ -1,0 +1,157 @@
+:root {
+  font:
+    16px/1.5 system-ui,
+    "PingFang SC",
+    sans-serif;
+  color: #1c3027;
+  background: #f5f4ed;
+  --muted: #52665a;
+  --line: #ccd5cb;
+  --green: #22674f;
+  color-scheme: light;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+main {
+  width: min(960px, calc(100% - 34px));
+  margin: 26px auto 48px;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+h1 {
+  font-size: clamp(28px, 4vw, 44px);
+  line-height: 1.15;
+  letter-spacing: -0.04em;
+}
+h2 {
+  font-size: 21px;
+  margin-bottom: 7px;
+}
+h3 {
+  font-size: 17px;
+}
+p {
+  margin-block: 6px;
+  overflow-wrap: anywhere;
+}
+.panel {
+  padding: clamp(15px, 2.4vw, 25px);
+  background: #fffef9;
+  border: 1px solid var(--line);
+  margin: 12px 0;
+  border-radius: 10px;
+  min-width: 0;
+}
+dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 3px 14px;
+  font-size: 14px;
+}
+dt {
+  color: var(--muted);
+}
+dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 20px;
+}
+label {
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+}
+input,
+select,
+textarea {
+  font: inherit;
+  padding: 8px;
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #91a49a;
+  border-radius: 5px;
+  color: inherit;
+  background: white;
+}
+input[type="file"] {
+  font-size: 13px;
+}
+input[type="checkbox"] {
+  width: auto;
+  margin-inline: 0 6px;
+}
+button {
+  font: inherit;
+  color: var(--green);
+  padding: 7px 14px;
+  background: #fffef9;
+  border: 1px solid #9dad9f;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.primary {
+  background: var(--green);
+  color: white;
+  border-color: var(--green);
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+:focus-visible {
+  outline: 3px solid #be731e;
+  outline-offset: 2px;
+}
+.divider {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  margin-top: 14px;
+}
+.note {
+  color: var(--muted);
+  font-size: 14px;
+}
+.error {
+  color: #8f3022;
+}
+footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+[hidden] {
+  display: none !important;
+}
+@media (max-width: 620px) {
+  main {
+    width: calc(100% - 24px);
+    margin-top: 17px;
+  }
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  dl {
+    grid-template-columns: minmax(66px, 0.48fr) 1fr;
+  }
+}
+
+.reading {
+  margin: 10px 0 6px;
+}
+.divider > button {
+  font-size: 13px;
+  margin: 0 0 6px;
+}

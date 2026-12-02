@@ -229,6 +229,7 @@ def evidence_options(rules):
         "schemas": fields("evidence_schema"),
         "deadlines": fields("observation_ms"),
         "batch_policies": fields("batch_policy_sha256"),
+        "dimensional_rules": {r["id"]: r for r in rules if r["kind"] == "dimensional"},
     }
 
 
@@ -331,6 +332,76 @@ def _reader_batch(root, ref, digest, capture, registry, policy):
     }
 
 
+def _dimensional(root, ref, digest, capture, rule):
+    from .dimensional_evidence import replay_dimensional
+
+    report = replay_dimensional(ref, expected_index_sha256=digest, evidence_root=root)
+    if report.get("evidence_integrity") != "VERIFIED":
+        evidence = report.get("evidence", {})
+        invalid = [
+            name
+            for name, item in evidence.items()
+            if name != "setups" and item.get("status") == "UNVERIFIED"
+        ]
+        invalid.extend(
+            f"setup {name}"
+            for name, item in evidence.get("setups", {}).items()
+            if item.get("status") == "UNVERIFIED"
+        )
+        raise AttachmentError(
+            "dimensional_original_evidence_unverified: " + ", ".join(invalid)
+        )
+    if report["station_policy_sha256"] != rule["dimensional_policy_sha256"]:
+        raise AttachmentError("dimensional_policy_mismatch")
+    if any(report[k] != rule[k] for k in ("part_id", "side")):
+        raise AttachmentError("dimensional_part_or_side_mismatch")
+    if any(
+        report[k] != capture[k]
+        for k in (
+            "source",
+            "profile",
+            "unit_id",
+            "run_id",
+            "hardware_revision",
+            "fixture_id",
+            "fixture_revision",
+        )
+    ) or datetime.fromisoformat(report["recorded_at"]) != datetime.fromisoformat(
+        capture["recorded_at"]
+    ):
+        raise AttachmentError("dimensional_capture_identity_mismatch")
+    data = {
+        k: report[k]
+        for k in (
+            "status",
+            "part_id",
+            "side",
+            "piece_id",
+            "lot_id",
+            "instrument_id",
+            "unit_id",
+            "run_id",
+            "recorded_at",
+            "cad_sha256",
+            "station_policy_sha256",
+            "registration_sha256",
+            "acquisition_sha256",
+            "placement_sha256s",
+            "placement_pixel_sha256s",
+            "uncertainty_nm",
+            "cad_unit",
+            "axis_scale",
+            "axes",
+        )
+    }
+    original = report["evidence"]["acquisition"]
+    data["acquisition_method"] = original.get("method")
+    data["instrument_export_sha256"] = original.get("instrument_export", {}).get(
+        "sha256"
+    )
+    return data
+
+
 def verify_evidence(
     capture,
     evidence_root=None,
@@ -339,6 +410,7 @@ def verify_evidence(
     schemas=None,
     deadlines=None,
     batch_policies=None,
+    dimensional_rules=None,
     registry=None,
 ):
     """Return a per-observation result. File references never select their own root."""
@@ -349,6 +421,7 @@ def verify_evidence(
     schemas = schemas or {}
     deadlines = deadlines or {}
     batch_policies = batch_policies or {}
+    dimensional_rules = dimensional_rules or {}
     json_refs = {
         obs["evidence"]["ref"]
         for key, obs in observations.items()
@@ -382,6 +455,7 @@ def verify_evidence(
             else None
         )
         batch = None
+        dimensions = None
         if not safe_ref:
             reason = "invalid_relative_ref"
         elif not digest:
@@ -404,6 +478,30 @@ def verify_evidence(
                 if evidence_root is None
                 else "unavailable_evidence_root"
             )
+        elif check_id in dimensional_rules:
+            try:
+                if (
+                    set(observation) != {"source", "run_id", "evidence"}
+                    or set(evidence) != {"ref", "sha256"}
+                    or observation["source"] != capture["source"]
+                    or observation["run_id"] != capture["run_id"]
+                ):
+                    raise AttachmentError("invalid_dimensional_observation")
+                dimensions = _dimensional(
+                    root, ref, digest, capture, dimensional_rules[check_id]
+                )
+                reason = "matched"
+            except AttachmentError as exc:
+                reason = str(exc)
+            except (
+                ValueError,
+                OSError,
+                TypeError,
+                KeyError,
+                OverflowError,
+                RecursionError,
+            ):
+                reason = "dimensional_replay_failed"
         elif check_id in batch_policies:
             try:
                 if (
@@ -463,6 +561,11 @@ def verify_evidence(
                     "simtrail.reader-batch-evidence/1",
                 ):
                     reason = "reader_batch_rule_required"
+                elif schema in (
+                    "simtrail.dimensional-report/1",
+                    "simtrail.dimensional-evidence/1",
+                ):
+                    reason = "dimensional_rule_required"
                 elif schema == TIMING_SCHEMA:
                     if ref not in replayed:
                         replayed[ref] = _check_timing_replay(
@@ -491,6 +594,11 @@ def verify_evidence(
             "sha256": digest,
             "binding": "json_pointer" if check_id in pointers else "file_bytes",
         }
+        if check_id in dimensional_rules:
+            results[check_id]["binding"] = "dimensional_acquisition"
+            if dimensions is not None:
+                results[check_id]["dimensions"] = dimensions
+                results[check_id]["provenance"] = "replayed_dimensional_acquisition"
         if check_id in batch_policies:
             results[check_id]["binding"] = "registered_reader_batch"
             if batch is not None:

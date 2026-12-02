@@ -35,6 +35,13 @@ def _check(rule, number, trace):
             "<p>先明确判据，再由负责人修订计划。Record the open decision and issue a revised plan.</p>",
             "<span class='write'>待确认事项与负责人 · Open question / owner<i class='line'></i></span>",
         ]
+    elif rule["kind"] == "dimensional":
+        parts += [
+            f"<p>部件与侧别 Part / side · {escape(rule['part_id'])} · {escape(rule['side'])}</p>",
+            f"<p>冻结的尺寸验收策略 / Station dimension policy · <code>{rule['dimensional_policy_sha256']}</code></p>",
+            "<span class='write'>实物件编号 / Piece ID · 批号 / Lot<i class='line'></i></span>",
+            "<span class='write'>原始尺寸记录索引 / Dimensional acquisition index<i class='line'></i></span>",
+        ]
     elif rule["kind"] == "reader_batch":
         parts += [
             f"<p>登记策略 SHA-256 / Batch policy · <code>{rule['batch_policy_sha256']}</code></p>",

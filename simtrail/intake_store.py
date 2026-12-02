@@ -143,6 +143,11 @@ def history(db_path, unit_id, source=None):
                 }
                 | {"status": record["report"]["status"]}
                 | (
+                    {"dimensional_pieces": record["identity"]["dimensional_pieces"]}
+                    if "dimensional_pieces" in record["identity"]
+                    else {}
+                )
+                | (
                     {
                         k: record["identity"][k]
                         for k in (
@@ -191,13 +196,41 @@ def _batch_inputs(report):
     ]
 
 
+def _dimensional_inputs(report):
+    return {
+        c["id"]: c.get("evidence", {}).get("dimensions")
+        for c in report["checks"]
+        if c.get("category") == "dimensional"
+    }
+
+
+def _dimensional_originals(report):
+    return {
+        sha
+        for record in _dimensional_inputs(report).values()
+        if record
+        for sha in [
+            record["acquisition_sha256"],
+            record.get("instrument_export_sha256"),
+            *record["placement_sha256s"],
+            *record.get("placement_pixel_sha256s", ()),
+        ]
+        if sha
+    }
+
+
 def _ensure_new_acquisition(db, parent, report):
     current = _batch_inputs(report)
-    if not current:
+    dimensional_originals = _dimensional_originals(report)
+    if not current and not dimensional_originals:
         return
     pixels = {entry["pixel_sha256"] for entry in current}
     clips = [entry["video_clip"] for entry in current if "video_clip" in entry]
     while parent is not None:
+        if dimensional_originals & _dimensional_originals(parent["report"]):
+            raise ValueError(
+                "Dimensional retest reused a measurement or placement original from an earlier inspection."
+            )
         for old in _batch_inputs(parent["report"]):
             previous = old.get("video_clip")
             if (
@@ -284,6 +317,21 @@ def save(
     )
     if plan is not None:
         identity["stage"] = _label(capture.get("stage"), "stage")
+    dimensions = _dimensional_inputs(report)
+    if dimensions:
+        identity["dimensional_pieces"] = {
+            k: {
+                field: data[field]
+                for field in ("part_id", "side", "piece_id", "lot_id")
+            }
+            if data
+            else None
+            for k, data in dimensions.items()
+        }
+        if against is not None and not all(identity["dimensional_pieces"].values()):
+            raise ValueError(
+                "Cannot link a dimensional retest without verified original part and lot identities."
+            )
     run_id = _label(capture.get("run_id"), "run_id")
     captured_at = _utc(capture.get("recorded_at"))
     unit, source = identity["unit_id"], identity["source"]
@@ -305,6 +353,12 @@ def save(
         ).fetchone()
         if existing:
             old = _unpack(existing)
+            # Compare legacy retries using the evidence fields the original archive recorded.
+            old_dimensions = _dimensional_inputs(old["report"])
+            for key, current in _dimensional_inputs(report).items():
+                previous = old_dimensions.get(key)
+                if current and previous and "placement_pixel_sha256s" not in previous:
+                    current.pop("placement_pixel_sha256s", None)
             same_link = (
                 against == old["parent_id"]
                 or against == "latest"
@@ -339,6 +393,10 @@ def save(
             for row in rows:
                 candidate = _unpack(row)
                 prior = candidate["identity"]
+                if prior.get("dimensional_pieces") != identity.get(
+                    "dimensional_pieces"
+                ):
+                    continue
                 if prior.get("stage") == identity.get("stage") and (
                     plan is None or prior["profile"] == identity["profile"]
                 ):
@@ -346,6 +404,10 @@ def save(
                     break
             parent = latest if against == "latest" else _show(db, against)
             if parent is None:
+                if dimensions:
+                    raise ValueError(
+                        "No matching inspection for this piece and lot. Start a new baseline."
+                    )
                 raise ValueError("Inspection record not found.")
             mismatch = [
                 field

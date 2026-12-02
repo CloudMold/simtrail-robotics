@@ -149,11 +149,16 @@ def _scan(source, retained=None):
     return report, edges, removed
 
 
+def audit_stream(source):
+    """Audit a binary STL stream opened by the caller."""
+    return _scan(source)[0]
+
+
 def audit(path, *, remove_repeated_vertices_to=None):
     """Read the source once. Publish an optional checked, non-overwriting copy."""
     with Path(path).open("rb") as source:
         if remove_repeated_vertices_to is None:
-            return _scan(source)[0]
+            return audit_stream(source)
         destination = Path(remove_repeated_vertices_to)
         if os.path.lexists(destination):
             raise FileExistsError(f"Copy destination exists: {destination}")

@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>$part · 来料尺寸报告</title>
+<style>
+:root{font:16px/1.5 system-ui,sans-serif;color:#192a28;background:#faf9f4}body{max-width:71rem;margin:auto;padding:1.2rem 3vw}
+section{border-top:2px solid #385954;margin:1.4rem 0;padding:.5rem 0}table{display:block;overflow-x:auto;border-collapse:collapse;margin:.45rem 0}
+th,td{padding:.35rem .55rem;border-bottom:1px solid #bbceca;text-align:left;font-variant-numeric:tabular-nums}th{background:#e2ece7}code{overflow-wrap:anywhere}
+@media print{body{font-size:9pt;padding:0}section,tr{break-inside:avoid}table{display:table}}
+</style><main><h1>来料尺寸报告 · $part / $side</h1>
+<p><strong>本次判定 $status · 实物尺寸判定 $physical</strong></p><p>证据来源 $source。$scope</p>
+<p>母机或收件单 $parent · 单件 $piece · 批次 $lot · 零件版本 $part_revision<br>
+测量记录 $run · $time · 量具 $instrument · 误差上界 $uncertainty mm</p>
+<p>下表的设计跨度和尺寸限值以毫米显示。原始读数保留录入单位。送印工艺记录核验后才显示送印名义值。</p>
+$axes<section><h2>原始证据</h2><p>CAD SHA-256 <code>$cad</code></p>$evidence</section>
+</main></html>

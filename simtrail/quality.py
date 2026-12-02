@@ -61,6 +61,30 @@ def _validate_rule(rule):
             raise ValueError(f"{ident}: invalid evidence JSON pointer.")
         common = common | {"evidence_pointer"}
     kind = rule["kind"]
+    if kind == "dimensional":
+        if (
+            not _exact_keys(
+                rule,
+                {
+                    "id",
+                    "kind",
+                    "label",
+                    "source",
+                    "basis",
+                    "part_id",
+                    "side",
+                    "dimensional_policy_sha256",
+                },
+            )
+            or rule["source"] == "digital-design"
+            or not all(_text(rule[k]) for k in ("part_id", "side"))
+            or not isinstance(rule["dimensional_policy_sha256"], str)
+            or not re.fullmatch(r"[0-9a-f]{64}", rule["dimensional_policy_sha256"])
+        ):
+            raise ValueError(
+                f"{ident}: a dimensional check requires a part ID, side and pinned station policy for hardware or synthetic evidence."
+            )
+        return
     if kind == "reader_batch":
         if (
             not _exact_keys(
@@ -189,7 +213,7 @@ def template(plan):
             "run_id": None,
             "evidence": {"ref": None, "sha256": None},
         }
-        if rule["kind"] != "reader_batch":
+        if rule["kind"] not in ("reader_batch", "dimensional"):
             observations[rule["id"]]["values"] = []
         if rule["kind"] == "numeric":
             observations[rule["id"]]["unit"] = rule["unit"]
@@ -205,6 +229,8 @@ def template(plan):
 
 
 def _expected(rule):
+    if rule["kind"] == "dimensional":
+        return f"{rule['part_id']} ({rule['side']}) · dimensions and approved tolerances from the selected station policy."
     if rule["kind"] == "reader_batch":
         return f"Registered reader batch meets policy {rule['batch_policy_sha256']}"
     if rule["kind"] == "unresolved":
@@ -265,7 +291,7 @@ def _check(rule, obs, run_id, attachment):
             "Approve a criterion and issue a new plan revision.",
         )
     required = {"source", "run_id", "evidence"}
-    if rule["kind"] != "reader_batch":
+    if rule["kind"] not in ("reader_batch", "dimensional"):
         required.add("values")
     if rule["kind"] == "numeric":
         required.add("unit")
@@ -292,6 +318,28 @@ def _check(rule, obs, run_id, attachment):
             "INCONCLUSIVE",
             "unverified_artifact",
             "Supply the original evidence and verify its digest.",
+        )
+    if rule["kind"] == "dimensional":
+        provenance = "replayed_dimensional_acquisition"
+        measurement = attachment["dimensions"]
+        measured = {
+            k: measurement[k]
+            for k in (
+                "part_id",
+                "side",
+                "piece_id",
+                "lot_id",
+                "instrument_id",
+                "uncertainty_nm",
+                "acquisition_method",
+                "axes",
+            )
+        }
+        return row(
+            measurement["status"],
+            "dimensional_criterion",
+            "See each axis for readings, measurement intervals and tolerance decisions.",
+            measured,
         )
     if rule["kind"] == "reader_batch":
         provenance = "replayed_registered_reader_batch"
