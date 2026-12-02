@@ -4,6 +4,7 @@ import hashlib
 import io
 import struct
 from collections import Counter, defaultdict
+from datetime import datetime
 from itertools import combinations
 
 from PIL import Image
@@ -13,6 +14,7 @@ from .inspection import _aware_time
 from .intake import parse_input
 from .quality_evidence import _pinned_attachment
 from .quality_readers import _keys
+from .quality_readers import _sha as valid_sha256
 from .reader_batch_evidence import _digest as _sha
 from .reader_batch_evidence import _read, _reference, _root
 from .servo_evidence import _text
@@ -27,7 +29,16 @@ MAX_SLOTS = 512
 
 def validate_config(config):
     if (
-        not _keys(config, {"schema", *ASSEMBLY, "slots"})
+        not (
+            _keys(config, {"schema", *ASSEMBLY, "slots"})
+            or _keys(
+                config,
+                {"schema", *ASSEMBLY, "slots", "software_release_identity_sha256"},
+            )
+        )
+        or "software_release_identity_sha256" in config
+        and config["software_release_identity_sha256"] is not None
+        and not valid_sha256(config["software_release_identity_sha256"])
         or config["schema"] != CONFIG
         or not all(_text(config[k]) for k in ASSEMBLY)
         or not isinstance(config["slots"], list)
@@ -79,7 +90,7 @@ def _validate_record(doc):
         "placements",
     }
     if (
-        not _keys(doc, fields)
+        not (_keys(doc, fields) or _keys(doc, fields | {"installed_software"}))
         or doc["schema"] != INSTALLATION
         or doc["source"] not in ("hardware", "synthetic")
         or type(doc["inspection_complete"]) is not bool
@@ -205,6 +216,77 @@ def _outcome(items):
     )
 
 
+def _installed_software(root, expected, doc):
+    """Match a device-exported software manifest to the independently pinned release."""
+    from .tool_contract_evidence import release_descriptor_digest
+
+    if expected is None:
+        return {"status": "INCONCLUSIVE", "reason": "installed_release_not_pinned"}
+    link = doc.get("installed_software") if doc else None
+    if link is None:
+        return {"status": "INCONCLUSIVE", "reason": "installed_release_unverified"}
+    try:
+        link = _reference(link)
+        _, raw = _read(root, link["ref"], link["sha256"])
+        observed = parse_input(raw)
+        identity = {"source", "unit_id", "firmware", "run_id", *ASSEMBLY}
+        if (
+            not _keys(observed, {"schema", *identity, "recorded_at", "release"})
+            or observed["schema"] != "simtrail.installed-software/1"
+            or any(observed[k] != doc[k] for k in identity)
+            or not _text(observed["firmware"])
+            or not _aware_time(observed["recorded_at"])
+            or not _aware_time(doc["recorded_at"])
+            or datetime.fromisoformat(observed["recorded_at"])
+            > datetime.fromisoformat(doc["recorded_at"])
+        ):
+            raise ValueError(
+                "Installed software readback belongs to a different unit or installation run."
+            )
+        release = observed["release"]
+        if (
+            not isinstance(release, dict)
+            or release.get("source") != "software-release"
+            or release.get("model") != doc["model"]
+            or not valid_sha256(release.get("release_artifact_sha256"))
+        ):
+            raise ValueError(
+                "Installed software manifest lacks the target model or build artifact digest."
+            )
+        digest = release_descriptor_digest(release)
+    except (
+        ValueError,
+        OSError,
+        RuntimeError,
+        KeyError,
+        TypeError,
+        OverflowError,
+        RecursionError,
+    ):
+        return {"status": "INCONCLUSIVE", "reason": "installed_release_unverified"}
+    return {
+        "status": "PASS" if digest == expected else "FAIL",
+        "reason": "installed_release_confirmed"
+        if digest == expected
+        else "installed_release_mismatch",
+        "release_identity_sha256": digest,
+        "expected_release_identity_sha256": expected,
+        "readback": link,
+        "recorded_at": observed["recorded_at"],
+        **{
+            k: release[k]
+            for k in (
+                "software_version",
+                "model_revision",
+                "configuration_revision",
+                "configuration_sha256",
+                "catalogue_sha256",
+                "release_artifact_sha256",
+            )
+        },
+    }
+
+
 def _assess(config, cfg_link, doc, rec_link, root, expected_source, unit, run):
     global_issues = []
     expected = {s["slot_id"]: s for s in config["slots"]}
@@ -311,6 +393,22 @@ def _assess(config, cfg_link, doc, rec_link, root, expected_source, unit, run):
                 "issues": problems,
             }
         )
+    software = None
+    if (
+        "software_release_identity_sha256" in config
+        or doc
+        and doc.get("installed_software") is not None
+    ):
+        software = _installed_software(
+            root, config.get("software_release_identity_sha256"), doc
+        )
+        if software["status"] != "PASS":
+            global_issues.append(
+                issue(
+                    software["reason"],
+                    failed=software["status"] == "FAIL" and parties_bound,
+                )
+            )
     all_issues = global_issues + [i for row in rows for i in row["issues"]]
     status = _outcome(all_issues)
     reason = next(
@@ -334,6 +432,7 @@ def _assess(config, cfg_link, doc, rec_link, root, expected_source, unit, run):
         "installation": rec_link,
         "installation_sha256": rec_link["sha256"] if rec_link else None,
         "assembly_label": label,
+        **({"installed_software": software} if software is not None else {}),
         "installed_piece_ids": installed,
         "slots": rows,
         "issues": global_issues,

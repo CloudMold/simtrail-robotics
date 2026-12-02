@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="$lang"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>$title · $suite</title>
+<style>
+:root{color-scheme:light;font:16px/1.52 system-ui,"PingFang SC",sans-serif;color:#193529;background:#f5f4ed;--line:#cbd4ca}
+*{box-sizing:border-box}body{max-width:1000px;margin:auto;padding:clamp(14px,3vw,38px)}h1,h2,h3,p{margin:0}h1{font-size:clamp(28px,4vw,42px);line-height:1.16;letter-spacing:-.035em}
+h2{font-size:20px;margin-bottom:6px}h3{font-size:16px}p{margin:5px 0}.panel{padding:clamp(15px,2.4vw,23px);margin:14px 0;border:1px solid var(--line);border-radius:10px;background:#fffefa;min-width:0}
+.summary{border-left:5px solid #48684c}.pass{color:#1c6650}.fail{color:#9a3427}.pending{color:#72520c}
+.metrics{display:flex;flex-wrap:wrap;gap:8px 24px;margin:12px 0}.metrics strong{display:block;font-size:22px}.metrics span,.note{font-size:14px;color:#465e51}
+summary{cursor:pointer}details{margin-top:7px}.case{border-top:1px solid var(--line);padding:10px 0}.facts{display:grid;grid-template-columns:minmax(6em,max-content) minmax(0,1fr);gap:4px 14px;font-size:14px;margin:8px 0}.facts dt{color:#52675c}.facts dd{margin:0}
+p,dd,h2,h3,code,li{overflow-wrap:anywhere}code{font:13px/1.5 ui-monospace,monospace}ul{padding-left:1.3em;margin:7px 0}.field{padding:5px 0}
+@media(max-width:600px){.facts{grid-template-columns:minmax(74px,.42fr) minmax(0,1fr)}}
+@page{size:A4;margin:14mm}@media print{body{padding:0;background:white;font-size:10pt}.panel{padding:7pt;margin:7pt 0;border-radius:0;box-shadow:none}.facts,.note,.metrics span{font-size:9pt}h1{font-size:21pt}h2{font-size:14pt}.metrics strong{font-size:14pt}details::details-content{content-visibility:visible!important;display:block!important}details summary{display:none}h1,h2,h3{break-after:avoid}.field,li{break-inside:avoid}}
+</style></head><body><main>
+<header><h1>$title</h1><p>$ident</p></header>
+<section class="panel summary"><h2>$outcome</h2>$metrics<p>$threshold</p><p class="note">$scope</p>$issues</section>
+<section class="panel"><h2>$cases_title</h2><p class="note">$case_note</p>$cases</section>
+<section class="panel"><h2>$evidence_title</h2>$evidence</section>
+</main></body></html>

@@ -43,7 +43,8 @@ def _requirement(item):
         not (_keys(item, ITEM) or _keys(item, ITEM | {"use"}))
         or not _name(item["id"])
         or item["source"] not in SOURCES
-        or item["scope"] not in ("unit", "piece")
+        or item["scope"] not in ("unit", "piece", "release")
+        or (item["scope"] == "release") != (item["source"] == "software-release")
         or item.get("use", "required") not in ("required", "reference")
         or item["source"] == "hardware"
         and item.get("use") == "reference"
@@ -77,6 +78,12 @@ def _requirement(item):
     ):
         raise ValueError(
             "Pin the station, complete quality plan, check ID and firmware for executable checks."
+        )
+    if item["scope"] == "release" and (
+        not _sha(binding["evidence_unit_id"]) or binding["firmware"] == "@unit"
+    ):
+        raise ValueError(
+            "Pin the release identity digest and exact tested software version for a software-release requirement."
         )
     ref = binding["evidence_unit_id"]
     if ref is not None and (not _text(ref, 256) or item["source"] == "hardware"):
@@ -310,6 +317,33 @@ def _installed(plan, rows):
     return True
 
 
+def _apply_release_binding(plan, rows, configured):
+    """Attribute a separately scored release to an actual unit only after installation replay."""
+    if plan["unit_id"] is None:
+        return
+    assembly = next(
+        (r for r in rows if r["id"] == plan.get("configuration_requirement_id")), None
+    )
+    audit = assembly["evidence"].get("as_built", {}) if assembly else {}
+    installed = audit.get("installed_software") or {}
+    for row in rows:
+        if row["source"] != "software-release" or row["status"] not in ("PASS", "FAIL"):
+            continue
+        if installed.get("status") == "FAIL":
+            row.update(status="INCONCLUSIVE", reason="installed_release_mismatch")
+            continue
+        if (
+            not configured
+            or plan["firmware"]["mode"] != "exact"
+            or installed.get("status") != "PASS"
+        ):
+            row.update(status="INCONCLUSIVE", reason="installed_release_unverified")
+        elif row["binding"]["evidence_unit_id"] != installed.get(
+            "release_identity_sha256"
+        ):
+            row.update(status="INCONCLUSIVE", reason="installed_release_mismatch")
+
+
 def _counts(rows):
     return {status: sum(r["status"] == status for r in rows) for status in STATUSES}
 
@@ -341,17 +375,27 @@ def evaluate(plan, *, stations, expected_plan_sha256):
             for row in group:
                 row.update(status="INCONCLUSIVE", reason="reused_station_result")
     configured = _installed(plan, rows)
+    _apply_release_binding(plan, rows, configured)
     required = [r for r in rows if r["use"] == "required"]
     references = [r for r in rows if r["use"] == "reference"]
-    by_source = {s: _counts([r for r in required if r["source"] == s]) for s in SOURCES}
+    sources = tuple(
+        s
+        for s in SOURCES
+        if s != "software-release" or any(r["source"] == s for r in rows)
+    )
+    by_source = {s: _counts([r for r in required if r["source"] == s]) for s in sources}
     ref_sources = {
-        s: _counts([r for r in references if r["source"] == s]) for s in SOURCES
+        s: _counts([r for r in references if r["source"] == s]) for s in sources
     }
     counts = _counts(required)
     reasons = []
     if counts["FAIL"]:
         reasons.append("required_failure")
-    if any(r["station_status"] == "FAIL" for r in required):
+    if any(
+        r["station_status"] == "FAIL"
+        and (r["source"] != "software-release" or r["status"] == "FAIL")
+        for r in required
+    ):
         reasons.append("station_failure")
     if counts["INCONCLUSIVE"]:
         reasons.append("required_evidence_missing")

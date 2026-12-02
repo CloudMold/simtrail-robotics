@@ -14,6 +14,11 @@ def worksheet(config_ref, *, evidence_root, expected_config_sha256, source):
         "schema": "simtrail.installation-worksheet/1",
         **{k: config[k] for k in as_built.ASSEMBLY},
         "configuration_document": link,
+        **(
+            {"installed_software": None}
+            if "software_release_identity_sha256" in config
+            else {}
+        ),
         "source": source,
         **dict.fromkeys(
             (
@@ -81,6 +86,8 @@ def installation(draft, *, evidence_root, expected_config_sha256):
         raise ValueError("Worksheet model, hardware revision or configuration changed.")
     doc = {**draft, "schema": as_built.INSTALLATION}
     as_built._validate_record(doc)
+    if isinstance(doc.get("installed_software"), str):
+        doc["installed_software"] = link_file(root, doc["installed_software"])
     doc["assembly_label"] = _photo(root, doc["assembly_label"])
     doc["placements"] = [
         {**row, "installed_photo": _photo(root, row["installed_photo"])}

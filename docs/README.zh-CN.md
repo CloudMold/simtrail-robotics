@@ -40,6 +40,10 @@ uv run --locked --python 3.11 simtrail serve --plan examples/private-station/pla
 
 打开 **http://127.0.0.1:8765/station/**，载入 `examples/private-station/before.json` 保存初检，再载入 `after.json` 保存复测。按设备编号可回看记录。缺少原始文件、样本不足、标准待定的项目会显示「无法判定」。图纸检查和实物验收各用自己的计划，所有私有文件都保存在本机。[工位操作](local-station.md) · [验收计划格式](quality-plan.md) · [复核打印件 STL](quality-mesh.md) · [从原始事件重算响应时间](quality-timing.md)
 
+### 工具参数合法，就一定听懂指令了吗？
+
+在公开的模型答卷中，阶乘参数从整数 5 改成整数 6，结构检查依然通过；改成字符串“5”就能检出类型错误。SimTrail 按冻结题集核对原始请求和答卷，指出哪题用了未登记工具、哪项参数有误、哪些题还缺原件。软件发布成绩和实体机器的验收各自保留身份依据。[重放三份公开模型答卷](../examples/bfcl-tool-contract/README.md) · [看六题检查单](https://karekin.github.io/simtrail-robotics/tool-contract/) · [版本工位操作](tool-contract.md)
+
 ### 运行了两小时，中间一直有人在看吗？
 
 起止时间相同，两份日志也可能支持不同结论。在一份公开热台实验记录中，删除峰值附近七个采样后，最高读数由 53.96°C 降到 53.74°C，复核器找到了 24 秒的空档。另一个例子展示累计计数从 13 到 13 时，新增事件是零；中途缺采时，这个结论要留待补证。[重放公开测量](../examples/tclab-endurance/README.md) · [看连续窗口与事件](https://karekin.github.io/simtrail-robotics/endurance/) · [耐久工位操作](endurance.md)

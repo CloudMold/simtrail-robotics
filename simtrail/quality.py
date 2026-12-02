@@ -18,7 +18,14 @@ PLAN_SCHEMA = "simtrail.quality-plan/1"
 INPUT_SCHEMA = "simtrail.quality-capture/1"
 REPORT_SCHEMA = "simtrail.quality-report/1"
 RULE_VERSION = "quality/1.0"
-SOURCES = ("hardware", "digital-design", "synthetic")
+SOURCES = ("hardware", "digital-design", "synthetic", "software-release")
+INDEXED_KINDS = (
+    "reader_batch",
+    "dimensional",
+    "servo_identity",
+    "endurance",
+    "tool_contract",
+)
 IDENTITY = ("profile", "hardware_revision", "fixture_id", "fixture_revision", "stage")
 RUN_IDENTITY = ("unit_id", "run_id", "firmware")
 STATS = ("all", "min", "max", "mean", "p90", "p95")
@@ -67,6 +74,31 @@ def _validate_rule(rule):
             raise ValueError(f"{ident}: invalid evidence JSON pointer.")
         common = common | {"evidence_pointer"}
     kind = rule["kind"]
+    if kind == "tool_contract":
+        if (
+            not _exact_keys(
+                rule,
+                {
+                    "id",
+                    "kind",
+                    "label",
+                    "source",
+                    "basis",
+                    "tool_contract_policy_sha256",
+                },
+            )
+            or rule["source"] != "software-release"
+            or not isinstance(rule["tool_contract_policy_sha256"], str)
+            or not re.fullmatch(r"[0-9a-f]{64}", rule["tool_contract_policy_sha256"])
+        ):
+            raise ValueError(
+                f"{ident}: a tool contract station requires a frozen software-release policy."
+            )
+        return
+    if rule["source"] == "software-release":
+        raise ValueError(
+            "A software-release station requires a replayable tool contract."
+        )
     if kind in ("dimensional", "servo_identity"):
         digest_field = (
             "dimensional_policy_sha256"
@@ -248,12 +280,7 @@ def template(plan):
             "run_id": None,
             "evidence": {"ref": None, "sha256": None},
         }
-        if rule["kind"] not in (
-            "reader_batch",
-            "dimensional",
-            "servo_identity",
-            "endurance",
-        ):
+        if rule["kind"] not in INDEXED_KINDS:
             observations[rule["id"]]["values"] = []
         if rule["kind"] == "numeric":
             observations[rule["id"]]["unit"] = rule["unit"]
@@ -269,6 +296,8 @@ def template(plan):
 
 
 def _expected(rule):
+    if rule["kind"] == "tool_contract":
+        return f"Complete frozen tool-contract suite and release policy {rule['tool_contract_policy_sha256']}"
     if rule["kind"] == "endurance":
         return f"Registered uninterrupted operating window and channel limits in policy {rule['endurance_policy_sha256']}"
     if rule["kind"] == "servo_identity":
@@ -339,12 +368,7 @@ def _check(rule, obs, run_id, attachment):
             "Approve a criterion and issue a new plan revision.",
         )
     required = {"source", "run_id", "evidence"}
-    if rule["kind"] not in (
-        "reader_batch",
-        "dimensional",
-        "servo_identity",
-        "endurance",
-    ):
+    if rule["kind"] not in INDEXED_KINDS:
         required.add("values")
     if rule["kind"] == "numeric":
         required.add("unit")
@@ -391,6 +415,49 @@ def _check(rule, obs, run_id, attachment):
             "INCONCLUSIVE",
             "unverified_artifact",
             "Supply the original evidence and verify its digest.",
+        )
+    if rule["kind"] == "tool_contract":
+        provenance = "replayed_tool_contract"
+        release = attachment["software_release"]
+        measured = {
+            k: release[k]
+            for k in (
+                "model",
+                "model_revision",
+                "software_version",
+                "configuration_revision",
+                "suite_id",
+                "catalogue_sha256",
+                "expected_cases",
+                "valid_cases",
+                "invalid_cases",
+                "inconclusive_cases",
+                "minimum_valid",
+                "maximum_valid",
+                "threshold",
+                "release_status",
+            )
+        }
+        if release["status"] == "INCONCLUSIVE":
+            if release["release_artifact_sha256"] is None:
+                return row(
+                    "INCONCLUSIVE",
+                    "release_artifact_missing",
+                    "Supply the original release artifact to bind the score to a build.",
+                    measured,
+                )
+            if release["inconclusive_cases"]:
+                return row(
+                    "INCONCLUSIVE",
+                    "tool_contract_incomplete_suite",
+                    "Verify responses for the full registered suite.",
+                    measured,
+                )
+        return row(
+            release["status"],
+            "tool_contract_criterion",
+            "Recomputed tool calls against every registered case and the selected release policy.",
+            measured,
         )
     if rule["kind"] == "endurance":
         provenance = "replayed_endurance_trace"

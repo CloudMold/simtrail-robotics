@@ -102,7 +102,7 @@ def configure(parser):
         "history", help="List a unit's measurements in acquisition order."
     )
     sub.add_argument("serial")
-    sub.add_argument("--source", choices=["synthetic", "hardware", "digital-design"])
+    sub.add_argument("--source", choices=quality.SOURCES)
     sub.add_argument("--db", type=Path, required=True)
     sub = commands.add_parser(
         "show", help="Export a saved raw capture, assessment and comparison."

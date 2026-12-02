@@ -43,6 +43,30 @@ READINESS = {
     ),
 }
 REASONS = {
+    "software_release_unverified": (
+        "发布成绩未能从原件复算。",
+        "The software release score could not be verified from its originals.",
+    ),
+    "software_release_mismatch": (
+        "成绩所属型号或软件发布身份不匹配。",
+        "The result belongs to another model or software release.",
+    ),
+    "installed_release_mismatch": (
+        "本台实装发布与所选软件成绩版本不同。",
+        "The installed release differs from the selected software evidence.",
+    ),
+    "installed_release_unverified": (
+        "缺少与本机固件、配置及发布身份一致的部署回读。",
+        "Verify the deployed release for this physical unit, firmware and configuration.",
+    ),
+    "installed_release_not_pinned": (
+        "批准的装配配置尚未固定软件发布。",
+        "The approved assembly configuration has no frozen software release.",
+    ),
+    "installed_release_confirmed": (
+        "实装软件清单与批准发布一致。",
+        "The installation manifest matches the approved release.",
+    ),
     "endurance_assembly_mismatch": (
         "耐久记录的设备、配置、固件或范围与此整机不符。",
         "The endurance acquisition belongs to a different unit, configuration, firmware or inspection scope.",
@@ -352,6 +376,10 @@ class Report:
             "replayed_endurance_trace": tr(
                 "重放连续运行的原始遥测", "Replayed the original endurance telemetry"
             ),
+            "replayed_tool_contract": tr(
+                "从软件发布原件和完整题集复算",
+                "Replayed from release artifacts and the complete tool-contract suite",
+            ),
             "replayed_isolated_servo": tr(
                 "重放隔离总线的原始舵机回包",
                 "Replayed the original isolated servo replies",
@@ -384,6 +412,39 @@ class Report:
         ):
             if identity.get(k) is not None:
                 rows.append((tr(zh, en), identity[k]))
+        release = evidence.get("software_release")
+        if isinstance(release, dict):
+            rows.extend(
+                [
+                    (
+                        tr("发布身份 SHA-256", "Software release identity SHA-256"),
+                        release["release_identity_sha256"],
+                    ),
+                    (
+                        tr("测试软件版本", "Tested software version"),
+                        release["software_version"],
+                    ),
+                    (
+                        tr("推理模型修订", "Inference model revision"),
+                        release["model_revision"],
+                    ),
+                    (
+                        tr("工具目录 SHA-256", "Tool catalogue SHA-256"),
+                        release["catalogue_sha256"],
+                    ),
+                    (
+                        tr(
+                            "规则通过 / 登记题数",
+                            "Structurally valid / registered cases",
+                        ),
+                        f"{release['valid_cases']} / {release['expected_cases']}",
+                    ),
+                    (
+                        tr("不符合 / 待证", "Invalid / inconclusive"),
+                        f"{release['invalid_cases']} / {release['inconclusive_cases']}",
+                    ),
+                ]
+            )
         run = evidence.get("endurance")
         if isinstance(run, dict):
             rows.extend(
@@ -399,7 +460,10 @@ class Report:
                     ),
                     (tr("采样缺口数", "Sampling gaps"), run["gap_count"]),
                     (
-                        tr("已证实超限的必检通道", "Required channels with confirmed violations"),
+                        tr(
+                            "已证实超限的必检通道",
+                            "Required channels with confirmed violations",
+                        ),
                         ", ".join(run["failed_channels"]) or tr("无", "None"),
                     ),
                 ]
@@ -415,6 +479,22 @@ class Report:
         parts = [
             f"<h4>{tr('实装配置核对', 'Installed configuration')}</h4><p>{self.status(report.get('status'))} · {escape(self.reason(report.get('reason')))}</p>"
         ]
+        deployed = report.get("installed_software")
+        if isinstance(deployed, dict):
+            parts.append(
+                f"<p>{tr('实装软件发布', 'Installed software release')} · {self.status(deployed.get('status'))} · {escape(self.reason(deployed.get('reason')))}</p>"
+            )
+            if deployed.get("release_identity_sha256"):
+                parts.append(
+                    self.facts(
+                        [
+                            (
+                                tr("实际发布摘要", "Observed release identity"),
+                                deployed["release_identity_sha256"],
+                            )
+                        ]
+                    )
+                )
         for slot in report.get("slots", []):
             expected, observed = slot.get("expected") or {}, slot.get("observed") or {}
             rows = []
@@ -467,6 +547,7 @@ class Report:
             )
         scope = {
             "unit": tr("整机", "Whole unit"),
+            "release": tr("软件发布版本", "Software release"),
             "piece": tr("零件", "Individual piece"),
             "reference": tr("参考", "Reference"),
         }.get(item.get("scope"), item.get("scope"))
@@ -549,6 +630,11 @@ class Report:
             metrics = [(0, tr("已登记的实物必检项", "Registered hardware checks"))]
         required, references = [], []
         for source, required_heading, ref_heading in (
+            (
+                "software-release",
+                tr("同版软件必检项", "Required software-release checks"),
+                tr("软件版本旁证", "Supporting release evidence"),
+            ),
             (
                 "digital-design",
                 tr("数字设计必检项", "Required design checks"),
@@ -651,9 +737,16 @@ class Report:
                 ]
             ),
             decision=(
-                tr(
-                    "暂缓交审 · 设计或合成必检出现异常",
-                    "Blocked by a required design or synthetic check",
+                (
+                    tr(
+                        "暂缓交审 · 非实物必检出现异常",
+                        "Blocked by a required non-hardware check",
+                    )
+                    if "software-release" in report["by_source"]
+                    else tr(
+                        "暂缓交审 · 设计或合成必检出现异常",
+                        "Blocked by a required design or synthetic check",
+                    )
                 )
                 if not hardware and report["status"] == "BLOCKED"
                 else tr(d[0], d[1])

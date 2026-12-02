@@ -136,3 +136,8 @@ The station reopens the start record, raw telemetry, closing receipt and qualifi
 For a retest, register a new run, collect fresh telemetry and file the resulting capture with `simtrail intake retest after.json --plan station.json --evidence-root . --db inspections.sqlite --against latest`. Keep the originals for every run in the linked chain. The ledger checks acquisition IDs, raw digests and recorded windows for reuse. A firmware or configured-protocol change requires a new compatible baseline.
 
 A hardware endurance dossier row must agree with the reviewed unit's model, configuration, hardware revision and exact firmware. It reports the most recent eligible station record and reopens its originals. A changed source file or a newer incomplete run prevents the earlier pass from supplying current physical evidence.
+
+
+## Link release-qualified software
+
+A `tool_contract` station records results under the separate `software-release` source. Use a release-scoped dossier requirement and verify the deployed version through the as-built station to apply that result to an individual machine. [Release identity, installation readback format and executable example](software-release-binding.md)

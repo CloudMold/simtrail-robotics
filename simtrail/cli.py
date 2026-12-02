@@ -28,6 +28,8 @@ def main(argv=None):
     configure_dossier(subs.add_parser("dossier", help="Prepare a whole-unit acceptance review."))
     from .endurance_cli import configure as configure_endurance
     configure_endurance(subs.add_parser("endurance", help="Inspect continuous operating windows from original telemetry."))
+    from .tool_contract_cli import configure as configure_contract
+    configure_contract(subs.add_parser("tool-contract", help="Replay tool-call schemas against saved model responses."))
     play = subs.add_parser("run", help="Compile a mission, run it, and write the JSON trace.")
     play.add_argument("prompt")
     play.add_argument("--seed", type=int, default=7)
@@ -57,6 +59,9 @@ def main(argv=None):
     compare.add_argument("--max-time-increase-pct", type=float, help="Maximum time increase on completed pairs.")
     args = parser.parse_args(argv)
     try:
+        if args.command == "tool-contract":
+            from .tool_contract_cli import execute
+            return execute(args)
         if args.command == "endurance":
             from .endurance_cli import execute
             return execute(args)
@@ -116,5 +121,5 @@ def main(argv=None):
         return 130
     except (ValueError, OSError, RuntimeError, ImportError) as exc:
         print(f"simtrail: {exc}", file=sys.stderr)
-        return 2 if args.command in ("suite", "readers", "video", "dimensions", "mesh", "mesh-delivery", "servo", "dossier", "endurance") else 1
+        return 2 if args.command in ("suite", "readers", "video", "dimensions", "mesh", "mesh-delivery", "servo", "dossier", "endurance", "tool-contract") else 1
     return 0

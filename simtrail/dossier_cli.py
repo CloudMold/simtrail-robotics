@@ -259,6 +259,12 @@ def execute(args):
                 )
             if rule["source"] == "hardware" and args.evidence_unit_id is not None:
                 raise ValueError("Physical requirements use the dossier unit ID.")
+            if rule["source"] == "software-release" and (
+                args.piece_id or not args.evidence_unit_id or args.firmware == "@unit"
+            ):
+                raise ValueError(
+                    "Supply the captured release digest and exact software version for a software-release row."
+                )
             requirements.append(
                 {
                     "id": f"{args.prefix}.{rule['id']}",
@@ -268,7 +274,9 @@ def execute(args):
                     "action": args.next_action,
                     "source": rule["source"],
                     "stage": plan["stage"],
-                    "scope": "piece"
+                    "scope": "release"
+                    if rule["source"] == "software-release"
+                    else "piece"
                     if args.piece_id
                     or rule["kind"] in ("dimensional", "servo_identity")
                     else "unit",

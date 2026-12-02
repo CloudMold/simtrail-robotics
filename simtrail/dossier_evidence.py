@@ -372,7 +372,10 @@ def _review(plan, req, location, loaded, cache):
     incompat = []
     if identity["recipe_sha256"] != bind["plan_sha256"]:
         incompat.append("plan_sha256")
-    if identity["hardware_revision"] != plan["hardware_revision"]:
+    if (
+        req["source"] != "software-release"
+        and identity["hardware_revision"] != plan["hardware_revision"]
+    ):
         incompat.append("hardware_revision")
     if identity["firmware"] != firmware:
         incompat.append("firmware")
@@ -461,6 +464,44 @@ def _review(plan, req, location, loaded, cache):
                 evidence_ref=attachment["ref"], evidence_sha256=attachment.get("sha256")
             )
         ev = current.get("evidence", {})
+        if req["source"] == "software-release":
+            release = ev.get("software_release")
+            if (
+                req["scope"] != "release"
+                or current.get("category") != "tool_contract"
+                or not isinstance(release, dict)
+                or ev.get("status") != "VERIFIED"
+            ):
+                result["reason"] = "software_release_unverified"
+                return result
+            result["software_release"] = {
+                k: release[k]
+                for k in (
+                    "release_identity_sha256",
+                    "model",
+                    "model_revision",
+                    "software_version",
+                    "configuration_revision",
+                    "configuration_sha256",
+                    "catalogue_sha256",
+                    "release_artifact_sha256",
+                    "suite_id",
+                    "expected_cases",
+                    "valid_cases",
+                    "invalid_cases",
+                    "inconclusive_cases",
+                    "threshold",
+                    "station_policy_sha256",
+                    "rule_version",
+                )
+            }
+            if (
+                release["release_identity_sha256"] != bind["evidence_unit_id"]
+                or release["model"] != plan["model"]
+                or release["software_version"] != bind["firmware"]
+            ):
+                result["reason"] = "software_release_mismatch"
+                return result
         if current.get("category") == "endurance" and isinstance(
             ev.get("endurance"), dict
         ):

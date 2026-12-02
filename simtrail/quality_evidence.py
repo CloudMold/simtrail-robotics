@@ -254,6 +254,7 @@ def evidence_options(rules):
         "deadlines": fields("observation_ms"),
         "batch_policies": fields("batch_policy_sha256"),
         "endurance_policies": fields("endurance_policy_sha256"),
+        "tool_contract_policies": fields("tool_contract_policy_sha256"),
         "dimensional_rules": {r["id"]: r for r in rules if r["kind"] == "dimensional"},
         "servo_rules": {r["id"]: r for r in rules if r["kind"] == "servo_identity"},
     }
@@ -687,6 +688,69 @@ def _endurance(root, ref, digest, capture, policy):
     return data
 
 
+def _tool_contract(root, ref, digest, capture, policy):
+    from .tool_contract_evidence import replay_tool_contract
+
+    report = replay_tool_contract(ref, expected_index_sha256=digest, evidence_root=root)
+    if report.get("evidence_integrity") != "VERIFIED":
+        raise AttachmentError("tool_contract_original_evidence_unverified")
+    if report["station_policy_sha256"] != policy:
+        raise AttachmentError("tool_contract_policy_mismatch")
+    identity = {
+        "profile": report["model"],
+        "unit_id": report["release_identity_sha256"],
+        "firmware": report["software_version"],
+        "run_id": report["run_id"],
+        "source": report["source"],
+        "hardware_revision": "not-applicable:software-release",
+        "fixture_id": "tool-contract",
+        "fixture_revision": report["rule_version"],
+    }
+    if (
+        any(capture.get(k) != v for k, v in identity.items())
+        or not report.get("recorded_at")
+        or (
+            datetime.fromisoformat(capture["recorded_at"])
+            != datetime.fromisoformat(report["recorded_at"])
+        )
+    ):
+        raise AttachmentError("tool_contract_release_identity_mismatch")
+    data = {
+        k: report[k]
+        for k in (
+            "release_identity_sha256",
+            "station_policy_sha256",
+            "registration_sha256",
+            "acquisition_sha256",
+            "model",
+            "model_revision",
+            "software_version",
+            "configuration_revision",
+            "configuration_sha256",
+            "catalogue_sha256",
+            "release_artifact_sha256",
+            "suite_id",
+            "run_id",
+            "rule_version",
+            "recorded_at",
+            "expected_cases",
+            "valid_cases",
+            "invalid_cases",
+            "inconclusive_cases",
+            "minimum_valid",
+            "maximum_valid",
+            "threshold",
+            "release_status",
+        )
+    }
+    data["status"] = (
+        report["release_status"]
+        if capture["source"] == "software-release"
+        else report["status"]
+    )
+    return data
+
+
 def _linked_result(
     replay, kind, root, ref, digest, observation, evidence, capture, policy
 ):
@@ -710,6 +774,7 @@ def verify_evidence(
     deadlines=None,
     batch_policies=None,
     endurance_policies=None,
+    tool_contract_policies=None,
     dimensional_rules=None,
     servo_rules=None,
     registry=None,
@@ -724,6 +789,7 @@ def verify_evidence(
     deadlines = deadlines or {}
     batch_policies = batch_policies or {}
     endurance_policies = endurance_policies or {}
+    tool_contract_policies = tool_contract_policies or {}
     dimensional_rules = dimensional_rules or {}
     servo_rules = servo_rules or {}
     json_refs = {
@@ -762,6 +828,7 @@ def verify_evidence(
         )
         batch = None
         endurance = None
+        contract = None
         dimensions = None
         servo = None
         mesh_count = None
@@ -796,6 +863,18 @@ def verify_evidence(
         elif schemas.get(check_id) == MESH_SCHEMA:
             mesh_count, reason = _mesh_count(
                 root, ref, digest, observation, capture, pointers[check_id], meshes
+            )
+        elif check_id in tool_contract_policies:
+            contract, reason = _linked_result(
+                _tool_contract,
+                "tool_contract",
+                root,
+                ref,
+                digest,
+                observation,
+                evidence,
+                capture,
+                tool_contract_policies[check_id],
             )
         elif check_id in endurance_policies:
             endurance, reason = _linked_result(
@@ -867,7 +946,14 @@ def verify_evidence(
         else:
             if ref not in cache:
                 try:
-                    cache[ref] = (*_read_attachment(root, ref, ref in json_refs), None)
+                    cache[ref] = (
+                        *_read_attachment(
+                            root,
+                            ref,
+                            ref in json_refs or ref.casefold().endswith(".json"),
+                        ),
+                        None,
+                    )
                 except AttachmentError as exc:
                     cache[ref] = (None, None, None, str(exc))
                 except (FileNotFoundError, NotADirectoryError):
@@ -876,8 +962,15 @@ def verify_evidence(
                     cache[ref] = (None, None, None, "unreadable_attachment")
             actual, document, json_error, error = cache[ref]
             reason = error or ("matched" if digest == actual else "sha256_mismatch")
+            schema = document.get("schema") if isinstance(document, dict) else None
+            if reason == "matched" and schema in (
+                "simtrail.tool-contract-registration/1",
+                "simtrail.tool-contract-capture/1",
+                "simtrail.tool-contract-report/1",
+                "simtrail.tool-contract-evidence/1",
+            ):
+                reason = "tool_contract_rule_required"
             if reason == "matched" and check_id in pointers:
-                schema = document.get("schema") if isinstance(document, dict) else None
                 if json_error:
                     reason = json_error
                 elif check_id in schemas and schemas[check_id] != schema:
@@ -933,6 +1026,11 @@ def verify_evidence(
                 results[check_id]["audited_count"] = mesh_count
             if reason == "matched":
                 results[check_id]["provenance"] = "reaudited_original_stl"
+        if check_id in tool_contract_policies:
+            results[check_id]["binding"] = "software_tool_contract"
+            if contract is not None:
+                results[check_id]["software_release"] = contract
+                results[check_id]["provenance"] = "replayed_tool_contract"
         if check_id in endurance_policies:
             results[check_id]["binding"] = "endurance_acquisition"
             if endurance is not None:

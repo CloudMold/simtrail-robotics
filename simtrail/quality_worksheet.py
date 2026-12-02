@@ -10,6 +10,7 @@ SOURCE_LABELS = {
     "hardware": "实物测量 / Hardware",
     "digital-design": "数字设计文件 / Digital design",
     "synthetic": "合成示例 / Synthetic",
+    "software-release": "软件发布版本 / Software release",
 }
 STAT_LABELS = {
     "all": "每个样本 / every sample",
@@ -34,6 +35,12 @@ def _check(rule, number, trace):
             "<p><strong>判据待定 / Unresolved criterion</strong> · INCONCLUSIVE</p>",
             "<p>先明确判据，再由负责人修订计划。Record the open decision and issue a revised plan.</p>",
             "<span class='write'>待确认事项与负责人 · Open question / owner<i class='line'></i></span>",
+        ]
+    elif rule["kind"] == "tool_contract":
+        parts += [
+            f"<p>冻结的工具目录与完整题集 / Release contract policy · <code>{rule['tool_contract_policy_sha256']}</code></p>",
+            "<span class='write'>发布身份摘要 / Release identity digest<i class='line'></i></span>",
+            "<span class='write'>原始答卷和工具契约索引 / Tool contract evidence index<i class='line'></i></span>",
         ]
     elif rule["kind"] == "endurance":
         parts += [
