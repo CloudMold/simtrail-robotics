@@ -32,6 +32,10 @@ uv run --locked --python 3.11 simtrail serve --plan examples/private-station/pla
 
 打开 **http://127.0.0.1:8765/station/**，载入 `examples/private-station/before.json` 保存初检，再载入 `after.json` 保存复测。按设备编号可回看记录。缺少原始文件、样本不足、标准待定的项目会显示「无法判定」。图纸检查和实物验收各用自己的计划，所有私有文件都保存在本机。[工位操作](local-station.md) · [验收计划格式](quality-plan.md) · [复核打印件 STL](quality-mesh.md) · [从原始事件重算响应时间](quality-timing.md)
 
+### 舵机型号拿对了吗？两只接到同一总线会不会重号？
+
+工位分别读取每只 XL330 的型号、固件和地址。型号 1190 和 1200 可以区分两款相似的来料。即使每只都符合自己的选型要求，合到同一段线束时，主地址仍然可能冲突。公开样例还可查看无应答和回包损坏时保留的原始记录。[看双件对照](https://karekin.github.io/simtrail-robotics/servo/) · [现场只读采集说明](servo-receiving.md)
+
 ### 上电前，先检查送来的打印件
 
 左右镜像件可以一样宽。收件员可用三视图认方向，再用卡尺重新摆位测两遍。公开夹块样例的允许范围为 **31.90–32.10 mm**，修前两次量到 **32.21、32.24 mm**，修后量到 **32.01、32.02 mm**，可按单件编号回看两份记录。未批准公差时，工位保留所有读数并提示待判。[看三视图](https://karekin.github.io/simtrail-robotics/dimensions/) · [看超差报告](https://karekin.github.io/simtrail-robotics/dimensions/receiving-report.html) · [收件操作](dimensional-receiving.md)

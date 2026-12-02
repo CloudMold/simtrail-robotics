@@ -35,6 +35,14 @@ def _check(rule, number, trace):
             "<p>先明确判据，再由负责人修订计划。Record the open decision and issue a revised plan.</p>",
             "<span class='write'>待确认事项与负责人 · Open question / owner<i class='line'></i></span>",
         ]
+    elif rule["kind"] == "servo_identity":
+        parts += [
+            f"<p>单件舵机身份 / Isolated servo identity · {escape(rule['part_id'])} · {escape(rule['side'])}</p>",
+            f"<p>冻结策略 / Station policy · <code>{rule['servo_policy_sha256']}</code></p>",
+            "<span class='write'>实物标签编号与批号 / Specimen label and lot<i class='line'></i></span>",
+            "<span class='write'>隔离读取记录索引 / Isolated query receipt index<i class='line'></i></span>",
+            "<p>观察到的通信地址属于总线配置。用实物标签记录该件，用单独的总线清单检查地址冲突。<br>Identify the specimen by its label. Review address conflicts in a separate bus roster.</p>",
+        ]
     elif rule["kind"] == "dimensional":
         parts += [
             f"<p>部件与侧别 Part / side · {escape(rule['part_id'])} · {escape(rule['side'])}</p>",

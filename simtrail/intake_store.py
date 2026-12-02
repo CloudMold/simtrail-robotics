@@ -143,6 +143,11 @@ def history(db_path, unit_id, source=None):
                 }
                 | {"status": record["report"]["status"]}
                 | (
+                    {"servo_piece": record["identity"]["servo_piece"]}
+                    if "servo_piece" in record["identity"]
+                    else {}
+                )
+                | (
                     {"dimensional_pieces": record["identity"]["dimensional_pieces"]}
                     if "dimensional_pieces" in record["identity"]
                     else {}
@@ -185,6 +190,69 @@ def _comparison(prior, report):
             c["id"] for c in changes if c["before"] == "PASS" and c["after"] == "FAIL"
         ],
     }
+
+
+def _servo_reading(report):
+    for check in report["checks"]:
+        if check.get("category") == "servo_identity":
+            return check.get("evidence", {}).get("servo")
+    return None
+
+
+def _ensure_independent_servo(db, identity, current):
+    # One isolated receipt cannot identify two specimens. The bus address and
+    # reply payload can legitimately be identical on different acquisitions.
+    for row in db.execute(
+        """SELECT record_id,envelope FROM inspections WHERE source=? AND
+           (unit_id=? OR instr(envelope, ?) > 0 OR instr(envelope, ?) > 0)""",
+        (
+            identity["source"],
+            identity["unit_id"],
+            current["acquisition_id"],
+            current["acquisition_sha256"],
+        ),
+    ):
+        record = _unpack(row)
+        old = _servo_reading(record["report"])
+        if old is None:
+            continue
+        if (
+            old["acquisition_id"] == current["acquisition_id"]
+            or old["acquisition_sha256"] == current["acquisition_sha256"]
+        ):
+            raise ValueError(
+                "Servo receipt reused an earlier acquisition. Record a new isolated query."
+            )
+        if (
+            record["unit_id"] != identity["unit_id"]
+            or record["identity"]["hardware_revision"] != identity["hardware_revision"]
+        ):
+            continue
+        if (
+            old["piece_id"] != current["piece_id"]
+            and current.get("tag_pixel_sha256")
+            and current["tag_pixel_sha256"] == old.get("tag_pixel_sha256")
+        ):
+            raise ValueError(
+                "Different servo labels in this assembly revision reused the same specimen image."
+            )
+        if old["piece_id"] == current["piece_id"] and any(
+            old[k] != current[k] for k in ("part_id", "side", "lot_id")
+        ):
+            raise ValueError(
+                "This labeled servo is already assigned to another part, side or lot in this assembly revision."
+            )
+        if (
+            old["piece_id"] == current["piece_id"]
+            and old["status"] in ("PASS", "FAIL")
+            and current["status"] in ("PASS", "FAIL")
+            and old["observed_model_number"] != current["observed_model_number"]
+        ):
+            raise ValueError(
+                f"Conflicting models for the same labeled servo: {old['observed_model_number']} and "
+                f"{current['observed_model_number']}. Check the physical label and isolation. "
+                "Give a replacement its own label and initial inspection."
+            )
 
 
 def _batch_inputs(report):
@@ -317,6 +385,19 @@ def save(
     )
     if plan is not None:
         identity["stage"] = _label(capture.get("stage"), "stage")
+    servo = _servo_reading(report)
+    if plan is not None and any(
+        r["kind"] == "servo_identity" for r in recipe_snapshot["checks"]
+    ):
+        identity["servo_piece"] = (
+            {k: servo[k] for k in ("piece_id", "lot_id", "part_id", "side")}
+            if servo
+            else None
+        )
+        if against is not None and servo is None:
+            raise ValueError(
+                "A servo retest requires a new identified acquisition for the same labeled specimen."
+            )
     dimensions = _dimensional_inputs(report)
     if dimensions:
         identity["dimensional_pieces"] = {
@@ -380,6 +461,8 @@ def save(
             raise ValueError(
                 "This run_id already has different evidence or a different parent."
             )
+        if servo is not None:
+            _ensure_independent_servo(db, identity, servo)
         parent = None
         if against is not None:
             # Different stages can be in progress independently. Within one
@@ -393,6 +476,8 @@ def save(
             for row in rows:
                 candidate = _unpack(row)
                 prior = candidate["identity"]
+                if prior.get("servo_piece") != identity.get("servo_piece"):
+                    continue
                 if prior.get("dimensional_pieces") != identity.get(
                     "dimensional_pieces"
                 ):
@@ -404,7 +489,7 @@ def save(
                     break
             parent = latest if against == "latest" else _show(db, against)
             if parent is None:
-                if dimensions:
+                if dimensions or servo:
                     raise ValueError(
                         "No matching inspection for this piece and lot. Start a new baseline."
                     )

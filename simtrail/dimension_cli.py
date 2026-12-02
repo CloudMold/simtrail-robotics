@@ -4,7 +4,7 @@ import hashlib
 from pathlib import Path
 
 from .intake import parse_input, read_input
-from .quality_evidence import _portable_ref, _read_attachment
+from .local_receipt import link_file, save_index
 from .reader_cli import _json, _write_new
 
 
@@ -100,33 +100,6 @@ def configure(parser):
         sub.add_argument("--out", type=Path)
 
 
-def _link(root, ref):
-    if not _portable_ref(ref):
-        raise ValueError(
-            "Attachments must use portable paths relative to the evidence root."
-        )
-    digest, _, error = _read_attachment(root.resolve(strict=True), ref, False)
-    if error:
-        raise ValueError(f"Unable to hash {ref}: {error}")
-    return {"ref": ref, "sha256": digest}
-
-
-def _save_index(root, index):
-    # The original source registration and acquisition remain in their chosen locations.
-    content = _json(index)
-    digest = hashlib.sha256(content.encode()).hexdigest()
-    ref = f"dimensional-index-{digest}.json"
-    out = root / ref
-    try:
-        _write_new(out, content)
-    except FileExistsError:
-        if _link(root, ref)["sha256"] != digest:
-            raise ValueError(
-                "An existing receipt index failed its integrity check."
-            ) from None
-    return {"ref": ref, "sha256": digest}
-
-
 def _draft(args):
     from .dimensional import validate_plan
 
@@ -153,7 +126,7 @@ def _draft(args):
         "uncertainty_nm": args.uncertainty_nm,
         "axes": axes,
         "cad": {
-            **_link(args.evidence_root, args.cad_ref),
+            **link_file(args.evidence_root, args.cad_ref),
             "unit": args.cad_unit,
             "axis_scale": dict(zip("xyz", args.axis_scale, strict=True))
             if args.axis_scale
@@ -210,7 +183,7 @@ def execute(args):
         }
         for field in ("dispatch", "tolerance_approval", "calibration"):
             ref = getattr(args, field)
-            registration[field] = _link(args.evidence_root, ref) if ref else None
+            registration[field] = link_file(args.evidence_root, ref) if ref else None
         evidence.validate_registration(registration)
         _write_new(args.out, _json(registration))
         return 0
@@ -320,7 +293,7 @@ def execute(args):
         raise ValueError(
             "The returned measurements require an identified, timestamped acquisition."
         )
-    index_link = _save_index(root, index)
+    index_link = save_index(root, index, prefix="dimensional")
     capture.update(
         run_id=reg["run_id"],
         unit_id=reg["unit_id"],

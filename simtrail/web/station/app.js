@@ -64,6 +64,17 @@ const text = {
     expected: "预期",
     measured: "实测",
     reader_batch_incomplete: "已核验所提交的证据。请补齐下方列出的试次或判读。若需再次采集，请另行登记新批次。",
+    servo_identity_criterion: "按隔离工位的原始应答，核对这一件舵机的型号。",
+    replayed_isolated_servo: "原始收发记录复算",
+    servoTarget: "本次查询地址", servoBaud: "查询波特率",
+    identity_matches: "有效应答的型号符合登记要求", wrong_model: "有效应答的型号与登记要求不同",
+    no_response: "在观察窗口内没有收到应答", crc_mismatch: "应答校验和不符，请核对连接后重新读取",
+    device_status_error: "设备返回错误状态，身份待复核", device_alert: "设备返回告警，身份待复核",
+    missing_specimen_label_evidence: "缺少实物标签证据，请先将本次记录关联到被测实物",
+    servoExpected: "登记型号编号", servoObserved: "读到的型号编号", servoAddress: "读到的总线地址",
+    servoFirmware: "舵机固件版本", servoBranch: "隔离工位支路", servoBus: "计划装配总线",
+    servoReason: "身份核验结果", servoScope: "本项范围", servoScopeValue: "单件隔离读取。整机地址分配另查总线清单。",
+    servoTrace: "原始收发记录 SHA-256", servoAcquisition: "采集编号",
     dimensional_criterion: "已核验原件，按冻结的尺寸计划逐轴判断。",
     replayed_dimensional_acquisition: "从原始模型、摆位和尺寸读数复算",
     dimPart: "部件 / 侧别", dimCadDigest: "参考模型 SHA-256", dimPolicyDigest: "冻结策略 SHA-256", dimCaptureDigest: "原始测量表 SHA-256",
@@ -200,6 +211,17 @@ const text = {
     expected: "Expected",
     measured: "Measured",
     reader_batch_incomplete: "The submitted evidence has been verified. Complete the listed trials or readings. Register a fresh run if recording again.",
+    servo_identity_criterion: "Check this labeled servo model using its original isolated query.",
+    replayed_isolated_servo: "Recomputed from original transmitted and received bytes",
+    servoTarget: "Address queried", servoBaud: "Query baud rate",
+    identity_matches: "Valid response matches the required model", wrong_model: "Valid response identifies a different model",
+    no_response: "No response in the observation window", crc_mismatch: "Response checksum mismatch. Check the connection and read again.",
+    device_status_error: "Device returned an error status. Repeat the identity check.", device_alert: "Device returned an alert. Repeat the identity check.",
+    missing_specimen_label_evidence: "Supply evidence linking the physical label to this isolated specimen",
+    servoExpected: "Required model number", servoObserved: "Observed model number", servoAddress: "Observed bus address",
+    servoFirmware: "Servo firmware version", servoBranch: "Isolated fixture branch", servoBus: "Planned assembly bus",
+    servoReason: "Identity finding", servoScope: "Inspection scope", servoScopeValue: "One isolated servo. Review the bus roster for assembly-wide assignments.",
+    servoTrace: "Original query trace SHA-256", servoAcquisition: "Acquisition ID",
     dimensional_criterion: "Originals verified and each axis compared with the selected dimensional policy.",
     replayed_dimensional_acquisition: "Replayed from the original mesh, setups and readings",
     dimPart: "Part / side", dimCadDigest: "Reference mesh SHA-256", dimPolicyDigest: "Frozen station policy SHA-256", dimCaptureDigest: "Original acquisition SHA-256",
@@ -441,6 +463,17 @@ function drawDimensionalAxes(detail, measurement) {
 
 function measurementFacts(check) {
   const m = check.measured;
+  if (check.category === "servo_identity" && isObject(m))
+    return [
+      [t("dimPart"), m.part_id + " / " + m.side], [t("dimPiece"), m.piece_id], [t("dimLot"), m.lot_id],
+      [t("servoExpected"), m.expected_model_number], [t("servoObserved"), display(m.observed_model_number)],
+      [t("servoTarget"), m.target_id], [t("servoBaud"), m.baudrate], [t("servoAddress"), display(m.observed_id)], [t("servoFirmware"), display(m.observed_firmware_version)],
+      [t("servoBranch"), m.probe_bus_id], [t("servoBus"), display(m.bus_id)],
+      [t("servoReason"), t(m.reason)],
+      ...(m.operations || []).filter((op) => op.status !== "VERIFIED" && op.reason !== m.reason)
+        .map((op) => [op.operation, t(op.reason)]),
+      [t("servoScope"), t("servoScopeValue")],
+    ];
   if (check.category === "dimensional" && isObject(m))
     return [
       [t("dimPart"), m.part_id + " / " + m.side],
@@ -561,7 +594,9 @@ function drawReport() {
             .filter((key) => evidence[key] != null)
             .map((key) => [t(key), evidence[key]]),
           [t("registeredAt"), evidence.batch?.registered_at],
-          [t("registrationDigest"), evidence.batch?.registration_sha256 ?? evidence.dimensions?.registration_sha256],
+          [t("registrationDigest"), evidence.batch?.registration_sha256 ?? evidence.dimensions?.registration_sha256 ?? evidence.servo?.registration_sha256],
+          [t("servoTrace"), evidence.servo?.acquisition_sha256],
+          [t("servoAcquisition"), evidence.servo?.acquisition_id],
           [t("dimCadDigest"), evidence.dimensions?.cad_sha256],
           [t("dimPolicyDigest"), evidence.dimensions?.station_policy_sha256],
           [t("dimCaptureDigest"), evidence.dimensions?.acquisition_sha256],
@@ -606,7 +641,7 @@ function drawHistory() {
           display(r.profile) + " · " + display(r.stage) + " · " + t(r.source),
         ),
       );
-    for (const part of Object.values(r.dimensional_pieces || {}))
+    for (const part of [...Object.values(r.dimensional_pieces || {}), r.servo_piece])
       if (part) li.append(el("p", [part.part_id, part.side, t("dimPiece") + " " + part.piece_id,
         t("dimLot") + " " + part.lot_id].join(" · ")));
     const view = el("button", t("viewReport"));

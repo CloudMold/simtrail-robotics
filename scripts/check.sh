@@ -1,6 +1,6 @@
 #!/bin/sh
 set -eu
-uv sync --locked --extra dev
+uv sync --locked --extra dev --extra hardware
 uv run --no-sync python -m pytest
 record_dir=$(mktemp -d)
 trap 'rm -rf "$record_dir"' EXIT
@@ -20,3 +20,4 @@ uv run --no-sync python scripts/refresh_checkup.py --verify
 uv run --no-sync python scripts/refresh_reader_demo.py --verify
 uv run --no-sync python scripts/refresh_dimensional_demo.py --verify
 cmp examples/mesh-repair/example.html simtrail/web/mesh-repair/index.html
+cmp examples/servo-receipt/example.html simtrail/web/servo/index.html

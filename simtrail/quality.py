@@ -61,7 +61,12 @@ def _validate_rule(rule):
             raise ValueError(f"{ident}: invalid evidence JSON pointer.")
         common = common | {"evidence_pointer"}
     kind = rule["kind"]
-    if kind == "dimensional":
+    if kind in ("dimensional", "servo_identity"):
+        digest_field = (
+            "dimensional_policy_sha256"
+            if kind == "dimensional"
+            else "servo_policy_sha256"
+        )
         if (
             not _exact_keys(
                 rule,
@@ -73,16 +78,16 @@ def _validate_rule(rule):
                     "basis",
                     "part_id",
                     "side",
-                    "dimensional_policy_sha256",
+                    digest_field,
                 },
             )
             or rule["source"] == "digital-design"
             or not all(_text(rule[k]) for k in ("part_id", "side"))
-            or not isinstance(rule["dimensional_policy_sha256"], str)
-            or not re.fullmatch(r"[0-9a-f]{64}", rule["dimensional_policy_sha256"])
+            or not isinstance(rule[digest_field], str)
+            or not re.fullmatch(r"[0-9a-f]{64}", rule[digest_field])
         ):
             raise ValueError(
-                f"{ident}: a dimensional check requires a part ID, side and pinned station policy for hardware or synthetic evidence."
+                f"{ident}: a {kind} check requires a part ID, side and pinned station policy for hardware or synthetic evidence."
             )
         return
     if kind == "reader_batch":
@@ -190,6 +195,10 @@ def validate_plan(plan):
         if ident in seen:
             raise ValueError(f"Duplicate quality check ID: {rule['id']}")
         seen.add(ident)
+    if sum(rule["kind"] == "servo_identity" for rule in checks) > 1:
+        raise ValueError(
+            "A station checks one isolated servo per capture. Compare separate receipts in a roster for bus assignments."
+        )
     if len({r["source"] for r in checks}) != 1:
         raise ValueError(
             "Each stage must use one evidence source. Split digital, hardware and synthetic plans."
@@ -213,7 +222,7 @@ def template(plan):
             "run_id": None,
             "evidence": {"ref": None, "sha256": None},
         }
-        if rule["kind"] not in ("reader_batch", "dimensional"):
+        if rule["kind"] not in ("reader_batch", "dimensional", "servo_identity"):
             observations[rule["id"]]["values"] = []
         if rule["kind"] == "numeric":
             observations[rule["id"]]["unit"] = rule["unit"]
@@ -229,6 +238,8 @@ def template(plan):
 
 
 def _expected(rule):
+    if rule["kind"] == "servo_identity":
+        return f"{rule['part_id']} ({rule['side']}) · a verified isolated response must identify the registered servo model."
     if rule["kind"] == "dimensional":
         return f"{rule['part_id']} ({rule['side']}) · dimensions and approved tolerances from the selected station policy."
     if rule["kind"] == "reader_batch":
@@ -291,7 +302,7 @@ def _check(rule, obs, run_id, attachment):
             "Approve a criterion and issue a new plan revision.",
         )
     required = {"source", "run_id", "evidence"}
-    if rule["kind"] not in ("reader_batch", "dimensional"):
+    if rule["kind"] not in ("reader_batch", "dimensional", "servo_identity"):
         required.add("values")
     if rule["kind"] == "numeric":
         required.add("unit")
@@ -318,6 +329,34 @@ def _check(rule, obs, run_id, attachment):
             "INCONCLUSIVE",
             "unverified_artifact",
             "Supply the original evidence and verify its digest.",
+        )
+    if rule["kind"] == "servo_identity":
+        provenance = "replayed_isolated_servo"
+        servo = attachment["servo"]
+        measured = {
+            k: servo[k]
+            for k in (
+                "expected_model_number",
+                "target_id",
+                "baudrate",
+                "wire_status",
+                "operations",
+                "scope",
+                "observed_model_number",
+                "observed_firmware_version",
+                "observed_id",
+                "part_id",
+                "side",
+                "piece_id",
+                "lot_id",
+                "bus_id",
+                "probe_bus_id",
+                "physical_status",
+                "reason",
+            )
+        }
+        return row(
+            servo["status"], "servo_identity_criterion", servo["reason"], measured
         )
     if rule["kind"] == "dimensional":
         provenance = "replayed_dimensional_acquisition"

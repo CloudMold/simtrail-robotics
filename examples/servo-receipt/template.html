@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'">
+<title>两件舵机单独都读对了，装在一起呢？ · SimTrail</title>
+<style>
+:root{color-scheme:light;font:16px/1.5 system-ui,sans-serif;color:#20362c;background:#f5f4ed}*{box-sizing:border-box}
+body{max-width:1060px;margin:auto;padding:clamp(14px,3vw,36px)}h1,h2,p{margin:0}h1{font-size:clamp(29px,4vw,46px);line-height:1.17;letter-spacing:-.035em}
+h2{font-size:20px}p{margin-top:7px}.panel{margin:15px 0;padding:clamp(14px,2.3vw,24px);background:#fffefa;border:1px solid #cad3c9;border-radius:10px;min-width:0}
+.tbl{overflow-x:auto;margin:12px 0}table{width:100%;border-collapse:collapse;text-align:left;font-size:14px}
+td,th{vertical-align:middle;border-bottom:1px solid #cbd4cb;padding:7px 10px}thead{background:#e8eee8}
+img{display:block;image-rendering:pixelated}.PASS{color:#166447}.FAIL{color:#9f3623}.INCONCLUSIVE{color:#795500}.roster{border-left:5px solid #ba683e}
+code{font-family:ui-monospace,monospace;overflow-wrap:anywhere;font-size:.93em}details{border-top:1px solid #d1d7cc;padding-block:7px}
+summary{cursor:pointer}ul{padding-left:21px}a{color:#176548}pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:10px;background:#edf2eb}
+@media(max-width:600px){.tbl{overflow:visible}table,tbody,tr{display:block}
+thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+tbody tr{padding:10px 0;border-bottom:1px solid #cbd4cb}tbody td,tbody th{border:0;padding:3px 0}
+tbody td{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:8px;overflow-wrap:anywhere}
+tbody td::before{color:#506458}tbody td:nth-child(2)::before{content:"订单型号"}tbody td:nth-child(3)::before{content:"回包所见"}
+tbody td:nth-child(4)::before{content:"单件身份"}tbody td:nth-child(5)::before{content:"依据"}}
+@media print{body{padding:0;background:white;font-size:10pt}.panel{margin:8pt 0;padding:8pt}td,th{padding:3pt}.tbl{overflow:visible}tr{break-inside:avoid}}
+</style></head><body><main>
+<header><h1>两件舵机单独都读对了，装在一起呢？</h1><p>Two valid receipts, one conflicting bus address</p></header>
+<p>这套虚构的展示窗有两个活动挡片。先在隔离插座逐件核对来料，再检查两件合格件的接线计划。标签、收发字节和计时均由软件生成。 / This offline example simulates the labels, bytes and timing. It never opens a hardware port.</p>
+<section class="panel"><h2>逐件查型号 / Identify each piece</h2>
+<p>探针先向一个地址发送 PING，再读取控制表开头的 8 个字节。两次返回的型号、固件版本及读取到的地址必须一致，回包还要通过 CRC 校验。</p>
+<div class="tbl"><table><thead><tr><th>标签 / Tag</th><th>订单型号 / Expected</th><th>回包所见 / Reported</th><th>单件身份 / Identity</th><th>依据 / Why</th></tr></thead><tbody>$rows</tbody></table></div>
+<p>错料时，请核对标签、订单与到货实物。无应答时，先核对该单件的供电、接线、预定地址与波特率；校验失败时，重新隔离采集并保留原回包。 / A silent or damaged reply leaves the identity unresolved.</p></section>
+<section class="panel roster"><h2>两件都符合订单，装配清单却报错 / Wiring plan · $roster_status</h2>
+<p>位置 <b>$slots</b> 计划接到同一段 <b>$bus</b>。单独读取时，标签 A1 和 B2 各自报告主地址 <b>$address</b>。在接线前核对布线分段与地址分配，再重新采集并核对清单。</p>
+<p>Both registered slots would share address $address on the same bus. The roster flags that collision before assembly. Electrical behavior on an assembled bus still requires a physical check.</p></section>
+<section class="panel"><h2>查看模拟收发原件 / Inspect the simulated bytes</h2><p>TX 为发送请求，RX 为原始返回字节。∅ 表示在采集窗口内没有收到字节。</p>$raw</section>
+<section class="panel"><h2>重放 / Reproduce</h2><pre>uv run python examples/servo-receipt/generate.py /tmp/simtrail-servo-example</pre>
+<p>每个标签各有注册表、原始 trace、证据索引及核验报告。总清单引用独立索引并重放两份合格读数。此合成样例的实物状态始终为证据不足。</p>
+<p><a href="https://github.com/karekin/simtrail-robotics/blob/main/examples/servo-receipt/generate.py">生成器 / Generator</a> · <a href="https://emanual.robotis.com/docs/en/dxl/x/xl330-m077/">ROBOTIS M077 control table</a> · <a href="https://emanual.robotis.com/docs/en/dxl/x/xl330-m288/">M288 control table</a> · <a href="https://emanual.robotis.com/docs/en/dxl/protocol2/">DYNAMIXEL Protocol 2.0</a></p></section>
+</main></body></html>
