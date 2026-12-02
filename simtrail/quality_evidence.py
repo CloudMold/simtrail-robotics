@@ -9,7 +9,9 @@ import re
 import sqlite3
 import stat
 import sys
-from contextlib import ExitStack
+from collections import Counter
+from contextlib import ExitStack, contextmanager
+from datetime import datetime
 from pathlib import Path
 
 MAX_BOUND_JSON_BYTES = 32 * 1024 * 1024
@@ -96,8 +98,11 @@ def _stat_key(info):
     return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
 
 
-def _read_attachment(root, ref, parse_json, *, timing_input=False):
-    """Resolve in-bundle links, then pin directories during the read on POSIX."""
+@contextmanager
+def _pinned_attachment(root, ref):
+    """Open one local relative file and check that it remains the same file during the read."""
+    if not _portable_ref(ref):
+        raise AttachmentError("invalid_relative_ref")
     resolved = (root / ref).resolve(strict=True)
     if not resolved.is_relative_to(root):
         raise AttachmentError("outside_evidence_root")
@@ -127,13 +132,25 @@ def _read_attachment(root, ref, parse_json, *, timing_input=False):
         current = (root / ref).resolve(strict=True)
         if current != resolved or not os.path.samestat(before, current.stat()):
             raise AttachmentError("attachment_changed")
-        if timing_input and before.st_size > 2_000_000:
+        yield stream, before.st_size
+        if (
+            _stat_key(before) != _stat_key(os.fstat(fd))
+            or (root / ref).resolve(strict=True) != resolved
+        ):
+            raise AttachmentError("attachment_changed")
+        if not os.path.samestat(before, resolved.stat()):
+            raise AttachmentError("attachment_changed")
+
+
+def _read_attachment(root, ref, parse_json, *, timing_input=False):
+    with _pinned_attachment(root, ref) as (stream, size):
+        if timing_input and size > 2_000_000:
             raise AttachmentError("timing_input_too_large")
         document, json_error = None, None
-        if parse_json and before.st_size <= MAX_BOUND_JSON_BYTES:
+        if parse_json and size <= MAX_BOUND_JSON_BYTES:
             # Hash the very same bytes used to compare the declared values, in one read.
             raw = stream.read(MAX_BOUND_JSON_BYTES + 1)
-            if len(raw) != before.st_size:
+            if len(raw) != size:
                 raise AttachmentError("attachment_changed")
             digest = hashlib.sha256(raw).hexdigest()
             try:
@@ -154,13 +171,6 @@ def _read_attachment(root, ref, parse_json, *, timing_input=False):
             digest = hashlib.file_digest(stream, "sha256").hexdigest()
             if parse_json:
                 json_error = "json_attachment_too_large"
-        if (
-            _stat_key(before) != _stat_key(os.fstat(fd))
-            or (root / ref).resolve(strict=True) != resolved
-        ):
-            raise AttachmentError("attachment_changed")
-        if not os.path.samestat(before, resolved.stat()):
-            raise AttachmentError("attachment_changed")
         return digest, document, json_error
 
 
@@ -208,8 +218,128 @@ def _check_timing_replay(root, ref, summary, capture):
     return "matched"
 
 
+def evidence_options(rules):
+    """Apply the same plan-owned bindings during evaluation and archived rechecks."""
+
+    def fields(key):
+        return {r["id"]: r[key] for r in rules if key in r}
+
+    return {
+        "pointers": fields("evidence_pointer"),
+        "schemas": fields("evidence_schema"),
+        "deadlines": fields("observation_ms"),
+        "batch_policies": fields("batch_policy_sha256"),
+    }
+
+
+def _reader_batch(root, ref, digest, capture, registry, policy):
+    from .reader_batch_evidence import replay_batch
+    from .reader_registry import lookup
+
+    if not registry:
+        raise AttachmentError("missing_independent_registration_database")
+    try:
+        receipt = lookup(
+            registry, capture["source"], capture["unit_id"], capture["run_id"]
+        )
+    except (ValueError, OSError, KeyError, TypeError, sqlite3.Error) as exc:
+        raise AttachmentError("missing_or_invalid_independent_registration") from exc
+    if capture["source"] == "hardware":
+        captured = datetime.fromisoformat(capture["recorded_at"])
+        registered = datetime.fromisoformat(receipt["registered_at"])
+        if captured < registered:
+            raise AttachmentError("capture_predates_independent_registration")
+    report = replay_batch(
+        ref,
+        expected_index_sha256=digest,
+        evidence_root=root,
+        expected_registration_sha256=receipt["registration_sha256"],
+    )
+    fields = (
+        "source",
+        "unit_id",
+        "run_id",
+        "firmware",
+        "hardware_revision",
+        "fixture_id",
+        "fixture_revision",
+    )
+    if any(report[k] != capture[k] for k in fields):
+        raise AttachmentError("reader_batch_capture_identity_mismatch")
+    if report["registration_sha256"] != receipt["registration_sha256"]:
+        raise AttachmentError("reader_batch_registration_mismatch")
+    if report["policy_sha256"] != policy:
+        raise AttachmentError("reader_batch_policy_mismatch")
+    selected = (
+        report["physical"] if capture["source"] == "hardware" else report["adjusted"]
+    )
+    if selected["status"] not in ("PASS", "FAIL", "INCONCLUSIVE"):
+        raise AttachmentError("invalid_reader_batch_verdict")
+    if (
+        report["eligible_trials"] != report["expected_trials"]
+        and selected["status"] != "INCONCLUSIVE"
+    ):
+        raise AttachmentError("incomplete_reader_batch")
+    contributing_readers = set()
+    for trial in report["trials"]:
+        missing = Counter(entry["reader_id"] for entry in trial["missing_reads"])
+        contributing_readers.update(
+            reader for reader in report["readers"] if missing[reader] < report["rounds"]
+        )
+    return {
+        "status": selected["status"],
+        "reason": selected.get("reason")
+        or "Recomputed the registered batch criterion.",
+        "lower_ns": selected["lower_ns"],
+        "upper_ns": selected["upper_ns"],
+        "policy_sha256": policy,
+        "registration_sha256": receipt["registration_sha256"],
+        "registered_at": receipt["registered_at"],
+        "registration_receipt_sha256": receipt["receipt_sha256"],
+        **{
+            key: report[key]
+            for key in (
+                "statistic",
+                "rank",
+                "deadline_ns",
+                "error_bound_ns",
+                "expected_trials",
+                "eligible_trials",
+            )
+        },
+        "reader_count": len(report["readers"]),
+        "scored_reader_count": len(contributing_readers),
+        "rounds": report["rounds"],
+        "expected_reads": sum(t["expected_reads"] for t in report["trials"]),
+        "scored_reads": sum(t["scored_reads"] for t in report["trials"]),
+        "pending_trials": [
+            {
+                "trial_id": t["case_id"],
+                "reason": t["reason"],
+                "scored_reads": t["scored_reads"],
+                "expected_reads": t["expected_reads"],
+            }
+            for t in report["trials"]
+            if t["reason"] != "measured"
+        ],
+        "calibration": report["calibration"],
+        "acquisitions": [
+            {k: t[k] for k in ("case_id", "pixel_sha256", "video_clip") if k in t}
+            for t in report["trials"]
+            if t.get("pixel_sha256")
+        ],
+    }
+
+
 def verify_evidence(
-    capture, evidence_root=None, *, pointers=None, schemas=None, deadlines=None
+    capture,
+    evidence_root=None,
+    *,
+    pointers=None,
+    schemas=None,
+    deadlines=None,
+    batch_policies=None,
+    registry=None,
 ):
     """Return a per-observation result. File references never select their own root."""
     observations = capture.get("observations") if isinstance(capture, dict) else None
@@ -218,6 +348,7 @@ def verify_evidence(
     pointers = pointers or {}
     schemas = schemas or {}
     deadlines = deadlines or {}
+    batch_policies = batch_policies or {}
     json_refs = {
         obs["evidence"]["ref"]
         for key, obs in observations.items()
@@ -250,6 +381,7 @@ def verify_evidence(
             if isinstance(expected, str) and re.fullmatch(r"[a-f0-9]{64}", expected)
             else None
         )
+        batch = None
         if not safe_ref:
             reason = "invalid_relative_ref"
         elif not digest:
@@ -272,6 +404,42 @@ def verify_evidence(
                 if evidence_root is None
                 else "unavailable_evidence_root"
             )
+        elif check_id in batch_policies:
+            try:
+                if (
+                    set(observation) != {"source", "run_id", "evidence"}
+                    or set(evidence) != {"ref", "sha256"}
+                    or observation["source"] != capture["source"]
+                    or observation["run_id"] != capture["run_id"]
+                ):
+                    raise AttachmentError("invalid_reader_batch_observation")
+                batch = _reader_batch(
+                    root, ref, digest, capture, registry, batch_policies[check_id]
+                )
+                if any(
+                    t["reason"] not in ("missing_trial", "incomplete_readings")
+                    for t in batch["pending_trials"]
+                ):
+                    reason = "reader_batch_source_or_binding_invalid"
+                elif (
+                    capture["source"] == "hardware"
+                    and batch["calibration"]["status"] != "VERIFIED"
+                ):
+                    reason = "unverified_reader_batch_calibration"
+                else:
+                    reason = "matched"
+            except AttachmentError as exc:
+                reason = str(exc)
+            except (
+                ValueError,
+                OSError,
+                TypeError,
+                KeyError,
+                OverflowError,
+                RecursionError,
+                sqlite3.Error,
+            ):
+                reason = "reader_batch_replay_failed"
         else:
             if ref not in cache:
                 try:
@@ -290,6 +458,11 @@ def verify_evidence(
                     reason = json_error
                 elif check_id in schemas and schemas[check_id] != schema:
                     reason = "evidence_schema_mismatch"
+                elif schema in (
+                    "simtrail.reader-batch-report/1",
+                    "simtrail.reader-batch-evidence/1",
+                ):
+                    reason = "reader_batch_rule_required"
                 elif schema == TIMING_SCHEMA:
                     if ref not in replayed:
                         replayed[ref] = _check_timing_replay(
@@ -318,6 +491,12 @@ def verify_evidence(
             "sha256": digest,
             "binding": "json_pointer" if check_id in pointers else "file_bytes",
         }
+        if check_id in batch_policies:
+            results[check_id]["binding"] = "registered_reader_batch"
+            if batch is not None:
+                results[check_id]["batch"] = batch
+                if reason == "matched":
+                    results[check_id]["provenance"] = "replayed_registered_reader_batch"
         if check_id in schemas:
             results[check_id]["required_schema"] = schemas[check_id]
         if reason == "matched" and ref in replayed and check_id in pointers:
@@ -337,6 +516,11 @@ def main(argv=None):
     p.add_argument("record_id")
     p.add_argument("--db", type=Path, required=True)
     p.add_argument("--evidence-root", type=Path, required=True)
+    p.add_argument(
+        "--registry",
+        type=Path,
+        help="Independent local reader-batch registration database.",
+    )
     args = p.parse_args(argv)
     try:
         stored = show(args.db, args.record_id)
@@ -351,28 +535,37 @@ def main(argv=None):
             or capture.get("source") != rules[0]["source"]
         ):
             raise ValueError("Archived acquisition does not match its acceptance plan.")
-        pointers = {
-            rule["id"]: rule["evidence_pointer"]
-            for rule in rules
-            if "evidence_pointer" in rule
-        }
-        schemas = {
-            rule["id"]: rule["evidence_schema"]
-            for rule in rules
-            if "evidence_schema" in rule
-        }
-        deadlines = {
-            rule["id"]: rule["observation_ms"]
-            for rule in rules
-            if "observation_ms" in rule
-        }
-        results = verify_evidence(
-            capture,
-            args.evidence_root,
-            pointers=pointers,
-            schemas=schemas,
-            deadlines=deadlines,
+        expected = {rule["id"] for rule in rules if rule["kind"] != "unresolved"}
+        original = capture.get("observations")
+        declared = (
+            {k: v for k, v in original.items() if k in expected}
+            if isinstance(original, dict)
+            else {}
         )
+        results = verify_evidence(
+            {**capture, "observations": declared},
+            args.evidence_root,
+            registry=args.registry,
+            **evidence_options(rules),
+        )
+        for check in stored["report"]["checks"]:
+            if check.get("category") != "reader_batch":
+                continue
+            archived = (
+                check.get("evidence", {})
+                .get("batch", {})
+                .get("registration_receipt_sha256")
+            )
+            current = results.get(check["id"], {})
+            if (
+                archived
+                and current.get("status") == "VERIFIED"
+                and archived != current["batch"]["registration_receipt_sha256"]
+            ):
+                current.update(
+                    status="UNVERIFIED",
+                    reason="independent_registration_receipt_changed",
+                )
         print(
             json.dumps(
                 {
@@ -384,7 +577,6 @@ def main(argv=None):
                 indent=2,
             )
         )
-        expected = {rule["id"] for rule in rules if rule["kind"] != "unresolved"}
         return (
             0
             if expected

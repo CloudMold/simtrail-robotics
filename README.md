@@ -30,6 +30,10 @@ Open **http://127.0.0.1:8765/station/** and load `examples/private-station/befor
 
 Give two people the same recorded movement in separate blind sessions. If both pick the same frame, the true onset can still lie between frames. SimTrail shows the possible timing interval, each reader’s repeat difference, and clips where one reader passes the event and another fails it. [Mark a fictional clip in your browser](https://karekin.github.io/simtrail-robotics/readers/) · [Compare the four simulated readings](https://karekin.github.io/simtrail-robotics/readers/example-report.html) · [Run an offline reader study](docs/reader-study.md)
 
+### Can the whole batch meet its deadline?
+
+Twenty clips, two readers, two rounds: 80 readings still represent 20 trials. In the fictional optical shutter example, P90 falls inside the limit while the P95 interval crosses it. Remove one required trial and the station shows 19/20 with no percentile score. [Open the batch report](https://karekin.github.io/simtrail-robotics/readers/batch.html) · [Register and replay a batch](docs/reader-batch.md)
+
 ## Robot Duck Detective
 
 **A robot duck stumbles. Is its balance sensor late, are its motors slow, or is the floor slippery? You get three experiments before you have to answer.**

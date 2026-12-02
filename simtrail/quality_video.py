@@ -48,7 +48,8 @@ def _encode(obj):
 def _metadata(data):
     if (
         not isinstance(data, dict)
-        or set(data) != {"schema", *IDENTITY}
+        or set(data)
+        not in ({"schema", *IDENTITY}, {"schema", *IDENTITY, "batch_binding"})
         or data["schema"] != "simtrail.video-acquisition/1"
     ):
         raise ValueError(
@@ -64,6 +65,25 @@ def _metadata(data):
         for v in identity.values()
     ):
         raise ValueError("Invalid acquisition identity.")
+    if "batch_binding" in data:
+        binding = data["batch_binding"]
+        if (
+            not isinstance(binding, dict)
+            or set(binding) != {"run_id", "registration_sha256"}
+            or not isinstance(binding["run_id"], str)
+            or not 1 <= len(binding["run_id"]) <= 96
+            or not binding["run_id"].isprintable()
+            or binding["run_id"] != binding["run_id"].strip()
+            or not isinstance(binding["registration_sha256"], str)
+            or not re.fullmatch("[a-f0-9]{64}", binding["registration_sha256"])
+        ):
+            raise ValueError(
+                "Video batch binding requires its run ID and frozen registration SHA-256."
+            )
+        identity["batch_binding"] = {
+            "run_id": binding["run_id"],
+            "registration_sha256": binding["registration_sha256"],
+        }
     return identity
 
 

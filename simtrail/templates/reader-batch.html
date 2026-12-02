@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>$statistic 批次时序报告 / Batch timing · $study</title>
+<style>
+:root{font:16px/1.5 system-ui,sans-serif;color:#182d27;background:#f6f5ee}*{box-sizing:border-box}
+body{max-width:1060px;margin:auto;padding:clamp(14px,3vw,38px)}main,section{min-width:0}h1,h2,p{margin:0}
+h1{font-size:clamp(26px,3.6vw,43px);line-height:1.16;letter-spacing:-.035em}h2{font-size:20px;margin-bottom:6px}
+header p,section p{margin-top:6px}section{margin:15px 0;padding:clamp(13px,2vw,22px);border:1px solid #cbd4ca;border-radius:9px;background:#fffefa}
+.summary{border-left:5px solid #2c6a54}.numbers{display:flex;flex-wrap:wrap;gap:.7em 2em;margin-top:14px}
+.numbers p{border-top:1px solid #b9cbbd;padding-top:4px;font-size:14px;color:#43584c}.numbers b{display:block;font-size:23px;color:#173c2c}
+table{display:block;max-width:100%;overflow-x:auto;border-collapse:collapse;margin-top:12px}
+td,th{text-align:left;vertical-align:top;border-bottom:1px solid #ced8cd;padding:7px 12px;font-size:14px;font-variant-numeric:tabular-nums}
+th{background:#e8eee6}p,td,code{overflow-wrap:anywhere}code{font-size:.9em}details summary{font-weight:650;cursor:pointer}
+@media print{body{background:white;font-size:10pt;padding:0}section{padding:8pt;margin:8pt 0;border-radius:0}table{display:table}tr{break-inside:avoid}td,th{font-size:9pt;padding:3pt}thead{display:table-header-group}}
+</style>
+</head>
+<body><main>
+<header><h1>$statistic 批次时序报告 / Batch timing</h1><p>SimTrail · $study</p></header>
+<section class="summary">
+<h2>$headline · $result</h2><p>$lead</p>
+<div class="numbers">
+<p><b>$eligible / $expected</b>可用独立试次 / Scheduled trials</p>
+<p><b>$scored / $expected_reads</b>可测判读 / Scheduled readings</p>
+<p><b>$rank / $expected</b>分位数排序位置 / Nearest rank</p>
+<p><b>≤ $deadline ms</b>判据 / Deadline</p></div>
+<p>每次独立采集占一个位置；对同一试次换人或重读，只增加判读覆盖。 / Each acquisition counts once. Repeated readings increase coverage of that acquisition.</p>
+<p>读者 / Readers · $readers　每人轮数 / Rounds per reader · $rounds</p>
+</section>
+<section><h2>分位数区间 / Percentile interval</h2>
+<p>分别将各试次的下界、上界从小到大排序，取各自第 $rank 位。区间上界等于门槛时符合判据。 / Sort lower bounds and upper bounds separately and take rank $rank in each list. An upper bound equal to the deadline meets the criterion.</p>
+$layers
+<p>时间误差界 / Timing error bound · $bound　校准 / Calibration · $calibration · $calibration_id · $calibration_reason　时基 / Clock · $clock</p><p>$calibration_note</p>
+<p>此区间描述注册试次的观测不确定性。推断未来批次的分布还需要抽样设计。 / The interval describes measurement uncertainty in the registered trials. Inference about future batches requires a sampling design.</p></section>
+<section><h2>需复核的试次 / Trials to review</h2><p>批次分位数达标时，个别试次仍可能超时。 / A batch percentile can meet its deadline while individual trials exceed it.</p>$review</section>
+<section><h2>全部注册试次 / Trial coverage</h2>$all_trials</section>
+<section><h2>追溯 / Traceability</h2>
+<p>刺激定义 / Stimulus · $stimulus<br>响应定义 / Response · $response</p>
+<p>设备 / Unit · $unit　硬件 / Hardware · $hardware　固件 / Firmware · $firmware　治具 / Fixture · $fixture / $revision</p>
+<p>注册文件 / Registration SHA-256 · <code>$registration</code></p><p>读者计划 / Reader plan SHA-256 · <code>$plan</code></p><p>规则 / Policy SHA-256 · <code>$policy</code></p></section>
+</main></body></html>

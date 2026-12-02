@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>P95 批次时序报告 / Batch timing · fictional-shutter-p95-overlap</title>
+<style>
+:root{font:16px/1.5 system-ui,sans-serif;color:#182d27;background:#f6f5ee}*{box-sizing:border-box}
+body{max-width:1060px;margin:auto;padding:clamp(14px,3vw,38px)}main,section{min-width:0}h1,h2,p{margin:0}
+h1{font-size:clamp(26px,3.6vw,43px);line-height:1.16;letter-spacing:-.035em}h2{font-size:20px;margin-bottom:6px}
+header p,section p{margin-top:6px}section{margin:15px 0;padding:clamp(13px,2vw,22px);border:1px solid #cbd4ca;border-radius:9px;background:#fffefa}
+.summary{border-left:5px solid #2c6a54}.numbers{display:flex;flex-wrap:wrap;gap:.7em 2em;margin-top:14px}
+.numbers p{border-top:1px solid #b9cbbd;padding-top:4px;font-size:14px;color:#43584c}.numbers b{display:block;font-size:23px;color:#173c2c}
+table{display:block;max-width:100%;overflow-x:auto;border-collapse:collapse;margin-top:12px}
+td,th{text-align:left;vertical-align:top;border-bottom:1px solid #ced8cd;padding:7px 12px;font-size:14px;font-variant-numeric:tabular-nums}
+th{background:#e8eee6}p,td,code{overflow-wrap:anywhere}code{font-size:.9em}details summary{font-weight:650;cursor:pointer}
+@media print{body{background:white;font-size:10pt;padding:0}section{padding:8pt;margin:8pt 0;border-radius:0}table{display:table}tr{break-inside:avoid}td,th{font-size:9pt;padding:3pt}thead{display:table-header-group}}
+</style>
+</head>
+<body><main>
+<header><h1>P95 批次时序报告 / Batch timing</h1><p>SimTrail · fictional-shutter-p95-overlap</p></header>
+<section class="summary">
+<h2>合成数据演练 / Synthetic replay · 证据不足 / Inconclusive</h2><p>这些画面和人工标记由脚本生成。实物时序需要实际采集与校准。 / These frames and annotations are simulated. Physical timing requires measured acquisitions and calibration.</p>
+<div class="numbers">
+<p><b>20 / 20</b>可用独立试次 / Scheduled trials</p>
+<p><b>80 / 80</b>可测判读 / Scheduled readings</p>
+<p><b>19 / 20</b>分位数排序位置 / Nearest rank</p>
+<p><b>≤ 73 ms</b>判据 / Deadline</p></div>
+<p>每次独立采集占一个位置；对同一试次换人或重读，只增加判读覆盖。 / Each acquisition counts once. Repeated readings increase coverage of that acquisition.</p>
+<p>读者 / Readers · observer-a, observer-b　每人轮数 / Rounds per reader · 2</p>
+</section>
+<section><h2>分位数区间 / Percentile interval</h2>
+<p>分别将各试次的下界、上界从小到大排序，取各自第 19 位。区间上界等于门槛时符合判据。 / Sort lower bounds and upper bounds separately and take rank 19 in each list. An upper bound equal to the deadline meets the criterion.</p>
+<table><thead><tr><th scope="col">计算条件 / Basis</th><th scope="col">区间 / Interval (ms)</th><th scope="col">结论 / Result</th></tr></thead><tbody><tr><td>画面边界 / Frame timing</td><td>60 – 80</td><td>证据不足 / Inconclusive</td></tr><tr><td>计入误差 / Error-adjusted timing</td><td>58 – 82</td><td>证据不足 / Inconclusive</td></tr><tr><td>实物时序判据 / Physical timing criterion</td><td>—</td><td>证据不足 / Inconclusive</td></tr></tbody></table>
+<p>时间误差界 / Timing error bound · 2 ms　校准 / Calibration · NOT_APPLICABLE · — · synthetic_assumption　时基 / Clock · —</p><p>时间误差界将下界向下扩展、上界向上扩展；下界最低为零。 / The error bound widens each endpoint outward. The lower bound is floored at zero.</p>
+<p>此区间描述注册试次的观测不确定性。推断未来批次的分布还需要抽样设计。 / The interval describes measurement uncertainty in the registered trials. Inference about future batches requires a sampling design.</p></section>
+<section><h2>需复核的试次 / Trials to review</h2><p>批次分位数达标时，个别试次仍可能超时。 / A batch percentile can meet its deadline while individual trials exceed it.</p><table><thead><tr><th scope="col">试次 / Trial</th><th scope="col">复核原因 / Why review</th><th scope="col">待读轮次 / Missing readings</th></tr></thead><tbody><tr><td>trial-19</td><td>画面区间跨越门槛 / Frame interval crosses the deadline</td><td>—</td></tr><tr><td>trial-20</td><td>整段画面区间超时 / Frame lower bound exceeds the deadline</td><td>—</td></tr></tbody></table></section>
+<section><h2>全部注册试次 / Trial coverage</h2><table><thead><tr><th scope="col">注册试次 / Registered trial</th><th scope="col">可测判读 / Scheduled reads</th><th scope="col">画面范围 / Frame interval (ms)</th><th scope="col">画面结论 / Frame result</th><th scope="col">证据 / Evidence</th></tr></thead><tbody><tr><td>trial-01</td><td>4 / 4</td><td>10 – 30</td><td>通过 / Pass</td><td>判读完整 / Readings complete</td></tr><tr><td>trial-02</td><td>4 / 4</td><td>20 – 40</td><td>通过 / Pass</td><td>判读完整 / Readings complete</td></tr><tr><td>trial-03</td><td>4 / 4</td><td>10 – 30</td><td>通过 / Pass</td><td>判读完整 / Readings complete</td></tr><tr><td>trial-04</td><td>4 / 4</td><td>20 – 40</td><td>通过 / Pass</td><td>判读完整 / Readings complete</td></tr><tr><td>trial-05</td><td>4 / 4</td><td>10 – 30</td><td>通过 / Pass</td><td>判读完整 / Readings complete</td></tr><tr><td>trial-06</td><td>4 / 4</td><td>20 – 40</td><td>通过 / Pass</td><td>判读完整 / Readings complete</td></tr><tr><td>trial-07</td><td>4 / 4</td><td>10 – 30</td><td>通过 / Pass</td><td>判读完整 / Readings complete</td></tr><tr><td>trial-08</td><td>4 / 4</td><td>20 – 40</td><td>通过 / Pass</td><td>判读完整 / Readings complete</td></tr><tr><td>trial-09</td><td>4 / 4</td><td>10 – 30</td><td>通过 / Pass</td><td>判读完整 / Readings complete</td></tr><tr><td>trial-10</td><td>4 / 4</td><td>20 – 40</td><td>通过 / Pass</td><td>判读完整 / Readings complete</td></tr><tr><td>trial-11</td><td>4 / 4</td><td>10 – 30</td><td>通过 / Pass</td><td>判读完整 / Readings complete</td></tr><tr><td>trial-12</td><td>4 / 4</td><td>20 – 40</td><td>通过 / Pass</td><td>判读完整 / Readings complete</td></tr><tr><td>trial-13</td><td>4 / 4</td><td>10 – 30</td><td>通过 / Pass</td><td>判读完整 / Readings complete</td></tr><tr><td>trial-14</td><td>4 / 4</td><td>20 – 40</td><td>通过 / Pass</td><td>判读完整 / Readings complete</td></tr><tr><td>trial-15</td><td>4 / 4</td><td>10 – 30</td><td>通过 / Pass</td><td>判读完整 / Readings complete</td></tr><tr><td>trial-16</td><td>4 / 4</td><td>20 – 40</td><td>通过 / Pass</td><td>判读完整 / Readings complete</td></tr><tr><td>trial-17</td><td>4 / 4</td><td>10 – 30</td><td>通过 / Pass</td><td>判读完整 / Readings complete</td></tr><tr><td>trial-18</td><td>4 / 4</td><td>30 – 50</td><td>通过 / Pass</td><td>判读完整 / Readings complete</td></tr><tr><td>trial-19</td><td>4 / 4</td><td>60 – 80</td><td>证据不足 / Inconclusive</td><td>判读完整 / Readings complete</td></tr><tr><td>trial-20</td><td>4 / 4</td><td>80 – 100</td><td>超时 / Fail</td><td>判读完整 / Readings complete</td></tr></tbody></table></section>
+<section><h2>追溯 / Traceability</h2>
+<p>刺激定义 / Stimulus · First frame in which the left lamp is bright.<br>响应定义 / Response · First frame in which the right aperture is bright.</p>
+<p>设备 / Unit · fictional-optical-shutter　硬件 / Hardware · sim-shutter-1　固件 / Firmware · sim-animation-1　治具 / Fixture · synthetic-light-table / 1</p>
+<p>注册文件 / Registration SHA-256 · <code>0ac1f37e7ce4f5e8f71e2a800285102f83c52151d64a6f247820f59129a500d1</code></p><p>读者计划 / Reader plan SHA-256 · <code>edd567893fc8dbb1bb7e2043da30bf436395a2c8fd820867d334b7595d207301</code></p><p>规则 / Policy SHA-256 · <code>91a1f563d7f0aee0804e178d60a3aaadde2e95da2fe21d13dff29212fb4a47de</code></p></section>
+</main></body></html>

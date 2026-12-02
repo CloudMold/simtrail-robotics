@@ -6,7 +6,7 @@ from copy import deepcopy
 from statistics import fmean
 
 from .inspection import _aware_time, _digest
-from .quality_evidence import valid_pointer, verify_evidence
+from .quality_evidence import evidence_options, valid_pointer, verify_evidence
 
 PLAN_SCHEMA = "simtrail.quality-plan/1"
 INPUT_SCHEMA = "simtrail.quality-capture/1"
@@ -61,6 +61,19 @@ def _validate_rule(rule):
             raise ValueError(f"{ident}: invalid evidence JSON pointer.")
         common = common | {"evidence_pointer"}
     kind = rule["kind"]
+    if kind == "reader_batch":
+        if (
+            not _exact_keys(
+                rule, {"id", "kind", "label", "source", "basis", "batch_policy_sha256"}
+            )
+            or rule["source"] == "digital-design"
+            or not isinstance(rule["batch_policy_sha256"], str)
+            or not re.fullmatch(r"[0-9a-f]{64}", rule["batch_policy_sha256"])
+        ):
+            raise ValueError(
+                f"{ident}: reader batches require hardware or synthetic evidence and one pinned policy SHA-256."
+            )
+        return
     if "evidence_schema" in rule:
         if (
             rule["evidence_schema"] != "simtrail.timing-summary/1"
@@ -175,8 +188,9 @@ def template(plan):
             "source": source,
             "run_id": None,
             "evidence": {"ref": None, "sha256": None},
-            "values": [],
         }
+        if rule["kind"] != "reader_batch":
+            observations[rule["id"]]["values"] = []
         if rule["kind"] == "numeric":
             observations[rule["id"]]["unit"] = rule["unit"]
     return {
@@ -191,6 +205,8 @@ def template(plan):
 
 
 def _expected(rule):
+    if rule["kind"] == "reader_batch":
+        return f"Registered reader batch meets policy {rule['batch_policy_sha256']}"
     if rule["kind"] == "unresolved":
         return "Acceptance criterion unresolved"
     if rule["kind"] == "boolean":
@@ -248,7 +264,9 @@ def _check(rule, obs, run_id, attachment):
             "criterion_unresolved",
             "Approve a criterion and issue a new plan revision.",
         )
-    required = {"source", "run_id", "evidence", "values"}
+    required = {"source", "run_id", "evidence"}
+    if rule["kind"] != "reader_batch":
+        required.add("values")
     if rule["kind"] == "numeric":
         required.add("unit")
     if not _exact_keys(obs, required) or not _exact_keys(
@@ -275,6 +293,36 @@ def _check(rule, obs, run_id, attachment):
             "unverified_artifact",
             "Supply the original evidence and verify its digest.",
         )
+    if rule["kind"] == "reader_batch":
+        provenance = "replayed_registered_reader_batch"
+        batch = attachment["batch"]
+        measured = {
+            k: batch[k]
+            for k in (
+                "statistic",
+                "rank",
+                "lower_ns",
+                "upper_ns",
+                "deadline_ns",
+                "expected_trials",
+                "eligible_trials",
+                "reader_count",
+                "scored_reader_count",
+                "rounds",
+                "expected_reads",
+                "scored_reads",
+                "pending_trials",
+            )
+        }
+        if batch["pending_trials"]:
+            todo = ", ".join(t["trial_id"] for t in batch["pending_trials"])
+            return row(
+                "INCONCLUSIVE",
+                "reader_batch_incomplete",
+                f"Complete the missing acquisitions or readings for the registered trials: {todo}.",
+                measured,
+            )
+        return row(batch["status"], "reader_batch_criterion", batch["reason"], measured)
     values = obs["values"]
     if (
         not isinstance(values, list)
@@ -331,7 +379,7 @@ def _check(rule, obs, run_id, attachment):
     )
 
 
-def evaluate(plan, capture, *, evidence_root=None):
+def evaluate(plan, capture, *, evidence_root=None, registry=None):
     """Evaluate all requirements against one evidence acquisition, without operating hardware."""
     plan = validate_plan(plan)
     digest = _digest(plan)
@@ -411,31 +459,16 @@ def evaluate(plan, capture, *, evidence_root=None):
                 "unexpected_observations",
                 f"Unrecognized observation IDs: {', '.join(sorted(map(str, extra)))}",
             )
-        pointers = {
-            r["id"]: r["evidence_pointer"]
-            for r in plan["checks"]
-            if "evidence_pointer" in r
-        }
         declared = {
             r["id"]: observations[r["id"]]
             for r in plan["checks"]
             if r["kind"] != "unresolved" and r["id"] in observations
         }
-        schemas = {
-            r["id"]: r["evidence_schema"]
-            for r in plan["checks"]
-            if "evidence_schema" in r
-        }
         attachments = verify_evidence(
             {**capture, "observations": declared},
             evidence_root,
-            pointers=pointers,
-            schemas=schemas,
-            deadlines={
-                r["id"]: r["observation_ms"]
-                for r in plan["checks"]
-                if "observation_ms" in r
-            },
+            registry=registry,
+            **evidence_options(plan["checks"]),
         )
         rows.extend(
             _check(

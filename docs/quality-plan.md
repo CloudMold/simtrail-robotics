@@ -78,3 +78,34 @@ Allowed evidence sources are `hardware`, `digital-design` and `synthetic`. All c
 - A timing rule can require `evidence_schema` equal to `simtrail.timing-summary/1`. Choose `/values` in milliseconds for latency or `/responded_by_deadline` for booleans. Pin the integer `observation_ms` window on a boolean timing rule to prevent a recorder from extending the deadline. Numeric timing rules may also pin their window. Replaying the full series binds the report to the raw acquisition.
 - When the evidence is a photo, PDF or other document with no JSON pointer, a verified digest identifies the attachment and `value_provenance` remains `operator_reported`. SimTrail evaluates the supplied values without independently reading their meaning from the attachment.
 - A valid measured failure takes precedence over an unresolved or missing check. Missing evidence, source mismatches, a changed plan, wrong units and unverified attachments cannot produce a passing report. All results are `shadow_only`; factory disposition and final acceptance remain separate human decisions.
+
+## Use a registered reader batch at the inspection station
+
+Choose `kind: "reader_batch"` when a requirement uses independently marked video frames from several trials. A rule has the common `id`, `label`, `basis` and `source` fields plus `batch_policy_sha256`. Generate a bound station rule using `simtrail readers station-plan --help` or compute the digest with `simtrail.reader_batch.policy_digest(registration)`. It covers the ordered trial IDs, device and fixture identity, readers, rounds, event definitions, deadline, percentile and calibration assumptions. A fresh run ID is permitted for repair retests.
+
+Register each acquisition using the station's own registry before collecting the trials. In the quality capture, identify the run and point its observation to the completed batch index. The index digest refers to the actual file bytes.
+
+```json
+{
+  "source": "hardware",
+  "run_id": "inspection-02",
+  "evidence": {
+    "ref": "inspection-02/index.json",
+    "sha256": "<64 lowercase hex digits>"
+  }
+}
+```
+
+Archive the initial inspection with these operator-selected paths, then remeasure the repaired device and compare the new capture.
+
+```sh
+simtrail intake run first.json --plan station-plan.json --registry registrations.sqlite --evidence-root evidence --db inspections.sqlite
+simtrail intake retest after.json --plan station-plan.json --registry registrations.sqlite --evidence-root evidence --db inspections.sqlite --against latest
+python -m simtrail.quality_evidence RECORD_ID --db inspections.sqlite --registry registrations.sqlite --evidence-root evidence
+```
+
+The station replays the index against the locally registered digest, original frames, independent answer sheets and calibration records. For hardware it checks the fixture, acquisition clock, calibration descriptor and certificate, and uses the physical timing interval. Synthetic batches use their stated timing assumptions. Missing trials, a changed deadline, wrong device or missing registration leave the check inconclusive. The receipt includes the local registration time. A hardware capture must have a timestamp at or after registration. This compares recorded times and relies on the station clock and the provenance of the original recording.
+
+A retest uses the same policy, a newly registered run and fresh acquisitions. The ledger rejects image sequences copied from an earlier linked inspection, including overlapping frame ranges of an imported video. Back up the registration database, inspection database and evidence files together. Rechecking an archived verdict verifies the original registration receipt.
+
+If a registered trial has no acquisition or a reader has not supplied a scoreable mark, the station lists the trial ID and remaining readings. It also shows the counts of eligible trials, contributing readers and scored readings. The batch stays inconclusive. When all supplied files replay successfully, the archived attachment check exits 0 and records a verified attachment with an inconclusive batch. A changed input that the index explicitly references, a mismatched recording or a changed registration receipt makes the attachment unverified and the recheck exits 3. Keep the original archive when collecting fresh measurements.

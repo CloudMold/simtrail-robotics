@@ -63,6 +63,20 @@ const text = {
     reason: "判定依据",
     expected: "预期",
     measured: "实测",
+    reader_batch_incomplete: "已核验所提交的证据。请补齐下方列出的试次或判读。若需再次采集，请另行登记新批次。",
+    batchTrials: "有效试次 / 登记试次",
+    batchReaders: "有有效读数的读者 / 登记人数",
+    batchRounds: "每人轮数",
+    batchReads: "有效读数 / 预期读数",
+    batchInterval: "响应时间区间",
+    batchNoInterval: "证据不足，暂无法计算",
+    batchDeadline: "验收时限",
+    batchPending: "待补试次",
+    missing_trial: "补采集与判读",
+    incomplete_readings: "补齐可评分的判读",
+    registeredAt: "登记时间",
+    registrationDigest: "登记文件 SHA-256",
+    replayed_registered_reader_batch: "按本机登记从原始画面和判读单复算",
     within_rule: "读数符合当前验收标准。",
     outside_rule: "读数超出当前验收标准。请核对预期范围与实测值。",
     criterion_unresolved: "本项尚缺验收标准，需要先确认标准并更新计划。",
@@ -169,6 +183,20 @@ const text = {
     reason: "Reason",
     expected: "Expected",
     measured: "Measured",
+    reader_batch_incomplete: "The submitted evidence has been verified. Complete the listed trials or readings. Register a fresh run if recording again.",
+    batchTrials: "Eligible / registered trials",
+    batchReaders: "Readers with scored reads / registered",
+    batchRounds: "Rounds per reader",
+    batchReads: "Scored / expected reads",
+    batchInterval: "response interval",
+    batchNoInterval: "Insufficient evidence to calculate",
+    batchDeadline: "Deadline",
+    batchPending: "Trials to complete",
+    missing_trial: "Supply acquisition and readings",
+    incomplete_readings: "Complete scoreable readings",
+    registeredAt: "Registered at",
+    registrationDigest: "Registration SHA-256",
+    replayed_registered_reader_batch: "Replayed from registered frames and annotations",
     evidence: "Evidence details",
     sourceNote:
       "For human review. A responsible operator makes the release decision.",
@@ -340,6 +368,25 @@ function drawInput() {
   for (const button of $("history-list").querySelectorAll("button"))
     button.disabled = state.busy;
 }
+function batchMeasurements(check) {
+  const m = check.measured;
+  if (check.category !== "reader_batch" || !isObject(m))
+    return [[t("measured"), m]];
+  const ms = (ns) => (ns / 1e6).toLocaleString(state.lang, { maximumFractionDigits: 6 });
+  const rows = [
+    [t("batchTrials"), `${m.eligible_trials} / ${m.expected_trials}`],
+    [t("batchReaders"), m.reader_count != null ? `${m.scored_reader_count} / ${m.reader_count}` : null],
+    [t("batchRounds"), m.rounds],
+    [t("batchReads"), m.expected_reads != null ? `${m.scored_reads} / ${m.expected_reads}` : null],
+    [String(m.statistic).toUpperCase() + " " + t("batchInterval"),
+     m.lower_ns == null || m.upper_ns == null ? t("batchNoInterval") : `${ms(m.lower_ns)} – ${ms(m.upper_ns)} ms`],
+    [t("batchDeadline"), m.deadline_ns == null ? null : ms(m.deadline_ns) + " ms"],
+  ];
+  for (const trial of m.pending_trials || []) {
+    rows.push([t("batchPending"), `${trial.trial_id} · ${t(trial.reason)} · ${trial.scored_reads} / ${trial.expected_reads}`]);
+  }
+  return rows;
+}
 function drawReport() {
   const data = state.envelope;
   $("report-section").hidden = !data;
@@ -418,7 +465,7 @@ function drawReport() {
       [
         [t("reason"), t(c.code) !== c.code ? t(c.code) : c.reason],
         [t("expected"), c.expected],
-        [t("measured"), c.measured],
+        ...batchMeasurements(c),
         [t("basis"), c.basis],
         [t("provenance"), c.value_provenance && t(c.value_provenance)],
       ].filter(([, v]) => v !== undefined && v !== null),
@@ -431,9 +478,13 @@ function drawReport() {
       values.className = "facts";
       facts(
         values,
-        ["ref", "sha256", "pointer", "reason"]
-          .filter((key) => evidence[key] != null)
-          .map((key) => [t(key), evidence[key]]),
+        [
+          ...["ref", "sha256", "pointer", "reason"]
+            .filter((key) => evidence[key] != null)
+            .map((key) => [t(key), evidence[key]]),
+          [t("registeredAt"), evidence.batch?.registered_at],
+          [t("registrationDigest"), evidence.batch?.registration_sha256],
+        ].filter(([, value]) => value != null),
       );
       sub.append(
         el("summary", t("evidence") + " · " + t(evidence.status)),

@@ -26,7 +26,12 @@ def main():
         result = evaluate(
             read_input(root / "plan.json"), reports, evidence_root=root / "evidence"
         )
+        batch_root = root / "batch-example"
+        run_path(str(repository / "examples/reader-batch/generate.py"))["build"](
+            batch_root
+        )
         pages = {
+            "batch.html": (batch_root / "p95-overlap/report.html").read_bytes(),
             "index.html": (root / "blind/reader-a-round-1.html").read_bytes(),
             "example-report.html": render(result).encode(),
         }

@@ -80,6 +80,11 @@ def configure(parser):
             type=Path,
             help="Directory containing plan evidence (defaults to the chosen plan's directory).",
         )
+        sub.add_argument(
+            "--registry",
+            type=Path,
+            help="Independent local reader-batch registration database.",
+        )
         if action != "evaluate":
             sub.add_argument("--db", type=Path, required=True)
         if action == "retest":
@@ -111,6 +116,9 @@ def execute(args):
         action = args.intake_action
         plan_path = getattr(args, "plan", None)
         evidence_root = getattr(args, "evidence_root", None)
+        registry = getattr(args, "registry", None)
+        if registry is not None and plan_path is None:
+            raise ValueError("--registry requires an explicit --plan.")
         if evidence_root is not None and plan_path is None:
             raise ValueError("--evidence-root requires an explicit --plan.")
         plan = None
@@ -199,7 +207,9 @@ def execute(args):
                         )
                     obj = evaluate(payload)
                 else:
-                    obj = quality.evaluate(plan, payload, evidence_root=evidence_root)
+                    obj = quality.evaluate(
+                        plan, payload, evidence_root=evidence_root, registry=registry
+                    )
             else:
                 obj = save(
                     args.db,
@@ -208,6 +218,7 @@ def execute(args):
                     action_note=getattr(args, "action_note", None),
                     plan=plan,
                     evidence_root=evidence_root,
+                    registry=registry,
                 )
         print(json.dumps(obj, ensure_ascii=False, indent=2, allow_nan=False))
         if action in ("history", "show"):

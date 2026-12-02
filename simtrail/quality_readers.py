@@ -47,6 +47,29 @@ def _sha(value):
     return isinstance(value, str) and re.fullmatch(r"[a-f0-9]{64}", value) is not None
 
 
+def _validate_protocol(plan, id_field):
+    if (
+        not all(_text(plan[k]) for k in (*IDENTITY, id_field))
+        or plan["source"] not in ("synthetic", "hardware")
+        or not all(
+            _text(plan[k], 2048) for k in ("stimulus_definition", "response_definition")
+        )
+        or not _integer(plan["deadline_ns"], 1, 2**63 - 1)
+    ):
+        raise ValueError(
+            "Specify device identity, readable event definitions and a positive integer deadline."
+        )
+    readers = plan["readers"]
+    if (
+        not isinstance(readers, list)
+        or not 2 <= len(readers) <= 16
+        or not all(_text(r) for r in readers)
+        or len({r.casefold() for r in readers}) != len(readers)
+        or not _integer(plan["rounds"], 2, 16)
+    ):
+        raise ValueError("Declare 2–16 distinct readers and 2–16 rounds per reader.")
+
+
 def validate_plan(plan):
     fields = {
         "schema",
@@ -61,26 +84,8 @@ def validate_plan(plan):
     }
     if not _keys(plan, fields) or plan["schema"] != PLAN:
         raise ValueError("Invalid reader plan schema or fields.")
-    if (
-        not all(_text(plan[k]) for k in (*IDENTITY, "study_id"))
-        or plan["source"] not in ("synthetic", "hardware")
-        or not all(
-            _text(plan[k], 2048) for k in ("stimulus_definition", "response_definition")
-        )
-        or not _integer(plan["deadline_ns"], 1, 2**63 - 1)
-    ):
-        raise ValueError(
-            "Specify device identity, readable event definitions and a positive integer deadline."
-        )
-    readers, cases = plan["readers"], plan["cases"]
-    if (
-        not isinstance(readers, list)
-        or not 2 <= len(readers) <= 16
-        or not all(_text(r) for r in readers)
-        or len({r.casefold() for r in readers}) != len(readers)
-        or not _integer(plan["rounds"], 2, 16)
-    ):
-        raise ValueError("Declare 2–16 distinct readers and 2–16 rounds per reader.")
+    _validate_protocol(plan, "study_id")
+    cases = plan["cases"]
     if not isinstance(cases, list) or not 1 <= len(cases) <= 64:
         raise ValueError("Declare 1–64 frozen acquisitions.")
     for c in cases:
@@ -151,7 +156,8 @@ def _sequence(root, plan, case, budget):
         raise ValueError("Missing, oversized or modified acquisition.")
     fields = {"schema", "case_id", "clock_id", "width", "height", "frames", *IDENTITY}
     if (
-        not (_keys(doc, fields) or _keys(doc, fields | {"video_provenance"}))
+        not isinstance(doc, dict)
+        or not fields <= doc.keys() <= fields | {"video_provenance", "batch_binding"}
         or doc["schema"] != SEQUENCE
     ):
         raise ValueError("Invalid visible frame-sequence schema.")
@@ -163,6 +169,14 @@ def _sequence(root, plan, case, budget):
         raise ValueError(
             "Case, device, firmware, fixture, source or acquisition clock mismatch."
         )
+    if "batch_binding" in doc:
+        binding = doc["batch_binding"]
+        if (
+            not _keys(binding, {"run_id", "registration_sha256"})
+            or not _text(binding["run_id"])
+            or not _sha(binding["registration_sha256"])
+        ):
+            raise ValueError("Invalid batch registration binding.")
     w, h, frames = doc["width"], doc["height"], doc["frames"]
     if (
         not _integer(w, 1, 8192)
@@ -243,6 +257,18 @@ def _sources(plan, evidence_root, include_frames=False):
             "timestamps": timestamps,
             "changed": changed,
         }
+        if "batch_binding" in doc:
+            entry.update(
+                batch_binding=doc["batch_binding"],
+                pixel_sha256=fingerprint,
+                clock_id=doc["clock_id"],
+            )
+        if clip and "batch_binding" in doc:
+            entry["video_clip"] = {
+                "source_sha256": clip[0],
+                "start_frame": clip[1],
+                "end_frame_exclusive": clip[2],
+            }
         if include_frames:
             entry.update(width=doc["width"], height=doc["height"], frames=doc["frames"])
         entries[cid] = entry
@@ -269,7 +295,18 @@ def _sources(plan, evidence_root, include_frames=False):
 
 def _public_sources(entries):
     return {
-        key: {"status": e["status"], "reason": e["reason"]}
+        key: {
+            field: e[field]
+            for field in (
+                "status",
+                "reason",
+                "batch_binding",
+                "clock_id",
+                "pixel_sha256",
+                "video_clip",
+            )
+            if field in e
+        }
         for key, e in entries.items()
     }
 

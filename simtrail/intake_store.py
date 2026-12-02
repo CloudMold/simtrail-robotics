@@ -182,8 +182,49 @@ def _comparison(prior, report):
     }
 
 
+def _batch_inputs(report):
+    return [
+        input_
+        for check in report["checks"]
+        if check.get("category") == "reader_batch"
+        for input_ in check.get("evidence", {}).get("batch", {}).get("acquisitions", [])
+    ]
+
+
+def _ensure_new_acquisition(db, parent, report):
+    current = _batch_inputs(report)
+    if not current:
+        return
+    pixels = {entry["pixel_sha256"] for entry in current}
+    clips = [entry["video_clip"] for entry in current if "video_clip" in entry]
+    while parent is not None:
+        for old in _batch_inputs(parent["report"]):
+            previous = old.get("video_clip")
+            if (
+                old["pixel_sha256"] in pixels
+                or previous
+                and any(
+                    clip["source_sha256"] == previous["source_sha256"]
+                    and clip["start_frame"] < previous["end_frame_exclusive"]
+                    and previous["start_frame"] < clip["end_frame_exclusive"]
+                    for clip in clips
+                )
+            ):
+                raise ValueError(
+                    "Reader-batch retest reused acquisition frames from an earlier inspection."
+                )
+        parent = _show(db, parent["parent_id"]) if parent["parent_id"] else None
+
+
 def save(
-    db_path, capture, *, against=None, action_note=None, plan=None, evidence_root=None
+    db_path,
+    capture,
+    *,
+    against=None,
+    action_note=None,
+    plan=None,
+    evidence_root=None,
+    registry=None,
 ):
     """Archive once per (unit, source, run); reject conflicting reuse. Retests require a compatible prior."""
     if not isinstance(capture, dict):
@@ -191,6 +232,8 @@ def save(
     if plan is None:
         if capture.get("schema") == quality.INPUT_SCHEMA:
             raise ValueError("A quality capture requires an explicit plan (--plan).")
+        if registry is not None:
+            raise ValueError("A registration database requires an explicit plan.")
         if evidence_root is not None:
             raise ValueError("An evidence root requires an explicit plan.")
         report = evaluate(capture)
@@ -207,7 +250,9 @@ def save(
             raise ValueError(
                 "Capture schema, source, plan digest, stage or hardware/fixture revision differs from the selected plan."
             )
-        report = quality.evaluate(recipe_snapshot, capture, evidence_root=evidence_root)
+        report = quality.evaluate(
+            recipe_snapshot, capture, evidence_root=evidence_root, registry=registry
+        )
         sources = quality.SOURCES
     if action_note is not None:
         if against is None:
@@ -319,6 +364,7 @@ def save(
                 raise ValueError(
                     "Retest evidence must have a later measurement timestamp than its parent."
                 )
+            _ensure_new_acquisition(db, parent, report)
         record = {
             "schema": SCHEMA,
             "kind": "retest" if parent else "initial",

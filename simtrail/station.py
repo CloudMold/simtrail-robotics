@@ -12,26 +12,33 @@ class Station:
     plan: dict
     evidence_root: Path
     ledger: Path | None
+    registry: Path | None = None
 
     @classmethod
-    def open(cls, plan_path, evidence_root=None, ledger=None):
+    def open(cls, plan_path, evidence_root=None, ledger=None, registry=None):
         if plan_path is None:
-            if evidence_root is not None or ledger is not None:
-                raise ValueError("--evidence-root and --ledger require --plan.")
+            if evidence_root is not None or ledger is not None or registry is not None:
+                raise ValueError("Station paths require --plan.")
             return None
         from .server import WEB
         plan_path = Path(plan_path).resolve(strict=True)
         root = Path(evidence_root or plan_path.parent).resolve(strict=True)
         db = None if ledger is None else Path(ledger).resolve()
+        registry_path = Path(registry).resolve(strict=True) if registry else None
+        if registry_path and (not registry_path.is_file() or registry_path in (plan_path, db)):
+            raise ValueError("Select a separate local registration registry.")
         if not root.is_dir():
             raise ValueError("Evidence root must be a directory.")
-        if any(path.is_relative_to(WEB.resolve()) for path in (plan_path, root, db) if path):
+        if any(path.is_relative_to(WEB.resolve()) for path in (plan_path, root, db, registry_path) if path):
             raise ValueError("Keep station inputs and the ledger outside the static site directory.")
         if db == plan_path or (db and db.exists() and not db.is_file()):
             raise ValueError("Select a separate ledger file.")
+        if registry_path is not None:
+            from .reader_registry import validate_store
+            validate_store(registry_path)
         plan = read_input(plan_path)
         quality.template(plan)  # validate before accepting connections
-        return cls(plan, root, db)
+        return cls(plan, root, db, registry_path)
 
     def describe(self):
         return {"configured": True, "writable": self.ledger is not None,
@@ -41,10 +48,10 @@ class Station:
         if not isinstance(document, dict):
             raise ValueError("Expected a JSON object.")
         if action == "evaluate":
-            return quality.evaluate(self.plan, document, evidence_root=self.evidence_root)
+            return quality.evaluate(self.plan, document, evidence_root=self.evidence_root, registry=self.registry)
         if self.ledger is None:
             raise ValueError("Archiving requires a station started with --ledger.")
-        options = {"plan": self.plan, "evidence_root": self.evidence_root}
+        options = {"plan": self.plan, "evidence_root": self.evidence_root, "registry": self.registry}
         if action == "run":
             return save(self.ledger, document, **options)
         if action == "retest":

@@ -36,6 +36,10 @@ uv run --locked --python 3.11 simtrail serve --plan examples/private-station/pla
 
 两位检验员分轮独立标出刺激和首动出现的第一帧。工位对比同一人两次相差多少、换人相差多少，并列出同一段录像既被判为达标又被判为超时的情况。如果两人都选了相同的帧，报告仍会计算帧间隔带来的误差，提醒哪些临界样本需要更快的相机或独立传感器。[亲自选帧](https://karekin.github.io/simtrail-robotics/readers/) · [看四份模拟答卷如何比较](https://karekin.github.io/simtrail-robotics/readers/example-report.html) · [盲读工位操作说明](reader-study.md)
 
+### 整批能达标吗？
+
+20 段录像、两个人各看两轮，共有 80 份判读，仍然只有 20 次试验。公开的虚构光闸示例中，P90 达标，P95 的时间区间跨过门槛。删掉一次采集，工位就标出 19/20，保留待补试次。[看批次报告](https://karekin.github.io/simtrail-robotics/readers/batch.html) · [登记试次及修后复测](reader-batch.md)
+
 ## 机器鸭盲诊室
 
 **机器鸭走不稳，到底是平衡传感器慢了、电机指令堵了，还是脚下太滑？你最多能让它做三个动作，然后决定要不要下结论。**

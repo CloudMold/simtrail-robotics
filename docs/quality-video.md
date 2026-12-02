@@ -22,6 +22,8 @@ Save a file such as `acquisition.json`. Use your actual unit, firmware, fixture 
 
 Use `synthetic` as the source when the recording was generated. Identity labels come from the operator. Matching the source digest proves which recording was reviewed. Independently establishing which physical unit appears in it requires evidence from acquisition.
 
+A registered batch also requires a `batch_binding` object in the acquisition metadata. Set `run_id` to the frozen registration's run ID and `registration_sha256` to the SHA-256 of the exact registration file recorded separately before capture. The importer carries both values into the frame sequence and video index. Unregistered imports remain available for standalone reader studies. A batch replay can verify this binding and the original video bytes. An operator can enter acquisition labels or re-import a previous recording, so proving when it was recorded and which unit was present still needs independent station evidence.
+
 ## Import a contiguous clip
 
 ```sh

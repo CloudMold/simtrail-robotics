@@ -29,6 +29,9 @@ def _deadline(text):
 
 def configure(parser):
     actions = parser.add_subparsers(dest="action", required=True)
+    from .reader_batch_cli import configure as configure_batch
+
+    configure_batch(actions)
     builder = actions.add_parser(
         "plan", help="Freeze evidence files and the reading instructions."
     )
@@ -95,15 +98,17 @@ def _json(data):
     return json.dumps(data, ensure_ascii=False, allow_nan=False, indent=2) + "\n"
 
 
-def _make_plan(args):
+def make_plan(
+    sequences, root, parameters, *, frozen_registration=None, registration_sha256=None
+):
     from . import quality_readers as readers
 
-    root = args.evidence_root.resolve(strict=True)
-    if not 1 <= len(args.sequences) <= 64:
+    root = root.resolve(strict=True)
+    if not 1 <= len(sequences) <= 64:
         raise ValueError("Select between 1 and 64 trial sequences.")
     identity = None
     cases = []
-    for ref in args.sequences:
+    for ref in sequences:
         if not _portable_ref(ref):
             raise ValueError(f"Use a relative frame sequence path: {ref}")
         digest, seq, error = _read_attachment(root, ref, True)
@@ -114,6 +119,19 @@ def _make_plan(args):
         ):
             raise ValueError(f"Invalid frame sequence {ref}: {error or 'schema'}")
         current = {field: seq.get(field) for field in readers.IDENTITY}
+        if frozen_registration is not None:
+            expected = {
+                "run_id": frozen_registration["run_id"],
+                "registration_sha256": registration_sha256,
+            }
+            if (
+                seq.get("batch_binding") != expected
+                or seq.get("case_id") not in frozen_registration["trial_ids"]
+                or any(value != frozen_registration[k] for k, value in current.items())
+            ):
+                raise ValueError(
+                    "Frame sequence does not belong to this registered batch and trial."
+                )
         if identity is not None and identity != current:
             raise ValueError(
                 "The sequences have different unit, source, firmware or fixture identities."
@@ -125,13 +143,8 @@ def _make_plan(args):
     plan = {
         "schema": "simtrail.reader-plan/1",
         **identity,
-        "study_id": args.study_id,
-        "deadline_ns": args.deadline_ns,
-        "readers": args.readers,
-        "rounds": args.rounds,
+        **parameters,
         "cases": cases,
-        "stimulus_definition": args.stimulus_definition,
-        "response_definition": args.response_definition,
     }
     verified = readers.verify_sources(plan, evidence_root=root)
     for case, result in verified.items():
@@ -142,8 +155,24 @@ def _make_plan(args):
 
 def execute(args):
     if args.action == "plan":
-        _write_new(args.out, _json(_make_plan(args)))
+        fields = (
+            "study_id",
+            "deadline_ns",
+            "readers",
+            "rounds",
+            "stimulus_definition",
+            "response_definition",
+        )
+        plan = make_plan(
+            args.sequences, args.evidence_root, {k: getattr(args, k) for k in fields}
+        )
+        _write_new(args.out, _json(plan))
         return 0
+
+    if args.action not in ("packet", "compare"):
+        from .reader_batch_cli import execute as execute_batch
+
+        return execute_batch(args)
 
     from . import quality_readers as readers
 
