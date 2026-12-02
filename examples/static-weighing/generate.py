@@ -85,7 +85,8 @@ def picture(name, ordinal):
     return _png(side, side, pixels)
 
 
-def submit(root, name):
+def synthetic_inputs(root, name):
+    """Create the registered virtual setup and its original simulated readings."""
     root.mkdir()
     reg = {
         "schema": "simtrail.weighing-registration/1",
@@ -256,6 +257,11 @@ def submit(root, name):
                         "unit": "g",
                     }
                 )
+    return reg, pinned, captured, records, settings
+
+
+def submit(root, name):
+    reg, pinned, captured, records, settings = synthetic_inputs(root, name)
     raw = csv_file(root, "instrument.csv", list(records[0]), records)
     acq = document(
         root,

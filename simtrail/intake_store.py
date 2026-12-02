@@ -358,6 +358,8 @@ def _weighing_originals(report):
         if weighing and row["evidence"].get("status") == "VERIFIED":
             originals.add(weighing["acquisition_id"])
             originals.add(weighing["acquisition_sha256"])
+            if weighing.get("instrument_source_sha256"):
+                originals.add(weighing["instrument_source_sha256"])
             originals.add(weighing["raw_sha256"])
             originals.update(weighing["placement_sha256s"])
             originals.update(weighing["placement_pixel_sha256s"])

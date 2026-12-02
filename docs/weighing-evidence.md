@@ -39,7 +39,11 @@ acquisition_id,run_id,unit_id,setup_id,phase,support_id,instrument_id,t_ns,value
 
 Each row identifies one scale in one placement and one phase (`tare`, `loaded`, `zero_after`). `t_ns` is the observed monotonic time in nanoseconds relative to the session's recorded start. A blank timestamp or reading remains unknown. Row order supplies no timestamps. Keep a stable display unit throughout the three phases on each scale. The supported units are `mg`, `g` and `kg`. Use plain decimal text convertible exactly to whole milligrams. For example, `"0.125"` in `kg` is 125,000 mg. Multiple rows for the same support and phase require investigation. The evaluator does not choose a favourable duplicate.
 
-The acquisition descriptor uses `simtrail.weighing-acquisition/1`. It carries the raw registration-file SHA-256, acquisition UUID, complete registered assembly/fixture identity and operating state, operator ID, `recorded_at`, `format` (`csv` or `json`), a `raw` link and a list of setups. Optional `recording_method` identifies `operator_transcription` or `instrument_export`. This records the operator's declaration; the numerical replay uses the bytes of the reading table. Keep native exports or manual station records according to your procedure.
+The acquisition descriptor uses `simtrail.weighing-acquisition/1`. It carries the raw registration-file SHA-256, acquisition UUID, complete registered assembly/fixture identity and operating state, operator ID, `recorded_at`, `format` (`csv`, `json` or `entry-json`), a `raw` link and a list of setups. Optional `recording_method` identifies `operator_transcription` or `instrument_export`. This records the operator's declaration; the numerical replay uses the bytes of the reading table. Keep native exports or manual station records according to your procedure.
+
+With `entry-json`, the original is the saved browser file in schema `simtrail.weighing-entry/1`. It contains the worksheet and all planned reading rows. Empty cells persist across saves. Replay checks the acquisition identity, operator, start time and attachment paths against the returned file.
+
+With `import-csv`, the acquisition includes `import_provenance` in schema `simtrail.weighing-csv-import/1`. Its `source` and `mapping` links pin the exact original export and column mapping. The normalized JSON is kept alongside them. Replay reads the originals, reruns the mapping and checks the canonical digest. An older receipt bearing only the operator’s `instrument_export` declaration establishes the contents of its pinned reading file. Keep original vendor exports in the evidence root for future reinspection.
 
 For each setup provide `setup_id` and three independently identifiable pieces of evidence:
 
@@ -54,3 +58,38 @@ Conditions and footprint descriptors both include the session binding returned b
 The report retains individual readings, the elapsed time span of each phase, per-placement estimates and each criterion's status. Overlapping phases or placements, a missing scale, excessive zero drift, unknown timing, changed units or unqualified operating conditions can leave a result inconclusive. Independently corroborated required placements must agree for an overall criterion verdict. Check the individual placements when one violates a limit and another does not.
 
 A missing contact file can block `margin_um` while `mass_mg` and the measured planar reaction centroid remain independently usable. Replacing or deleting the original weighing table blocks every criterion that relied on it. Simulated evidence remains visibly synthetic throughout; no generated fixture is a measurement of a delivered robot.
+
+### Map a saved instrument CSV
+
+The following mapping is for a UTF-8, semicolon-separated export. The timer column records elapsed milliseconds; its observed value at acquisition start was `1000`. `Grams` is the explicit display-unit label. Substitute the actual labels, clock origin and units for your instrument.
+
+```json
+{
+  "schema": "simtrail.weighing-csv-map/1",
+  "delimiter": ";",
+  "decimal_mark": ",",
+  "time_unit": "ms",
+  "time_origin": "1000",
+  "fields": {
+    "setup_id": {"column": "Placement"},
+    "phase": {"column": "Stage", "values": {
+      "Empty": "tare", "Load": "loaded", "Return": "zero_after"
+    }},
+    "t_ns": {"column": "Timer"}
+  },
+  "channels": [{
+    "support_id": {"column": "Support"},
+    "instrument_id": {"column": "Serial"},
+    "value": {"column": "Reading"},
+    "unit": {"column": "Unit", "values": {"Grams": "g"}}
+  }]
+}
+```
+
+For a long table, each source record supplies one reading. For a wide table, provide one `channels` entry per independent reading column. Each entry can identify that column's support, scale and display unit with explicit constants such as `{"constant":"scale-left"}`. A given reading column may be used only once. Use a per-channel `t_ns: {"column":"Left conversion time"}` when the export supplies separate timestamps on the registered clock. A shared timestamp column requires a separate `shared_time_evidence` file reference in the mapping, for example the acquisition record for a synchronized hardware latch. A file-write timestamp alone cannot establish simultaneous scale measurements.
+
+When no suitable timer was recorded, map `t_ns`, `time_unit` and `time_origin` to null. The importer retains the readings and leaves timing unknown. Supported declared time units are ns, us, ms and s. Elapsed times must convert exactly to integer nanoseconds. Source decimal syntax follows `decimal_mark`; the explicitly entered `time_origin` uses a period. A blank reading remains missing.
+
+By default the acquisition UUID, unit and run come from the separately selected form. The import report lists those context-supplied fields. If the CSV carries any of these identifiers, map its source column explicitly for cross-checking. This preserves the distinction between what the instrument recorded and the operator's association of that file with a labeled unit.
+
+Inspect the expected count (registered placements × three phases × supports), missing slots, duplicates, incomplete slots and source-line diagnostics before interpreting a result. An unmapped identifier or extra measurement stays visible. `MAPPED` only means the conversion covered each expected slot exactly once with an identified reading and timestamp. The weighing station still evaluates calibration, phase timing, setup independence, physical assumptions and numerical limits. The original CSV and any shared-timing evidence must remain available. A retest requires a fresh original export.

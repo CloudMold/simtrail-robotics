@@ -1,0 +1,22 @@
+{
+  "schema": "simtrail.weighing-csv-map/1",
+  "encoding": "utf-8",
+  "delimiter": ";",
+  "decimal_mark": ",",
+  "time_unit": "ms",
+  "time_origin": "0",
+  "fields": {
+    "acquisition_id": {"column": "Capture UUID"},
+    "run_id": {"column": "Session"},
+    "unit_id": {"column": "Specimen"},
+    "setup_id": {"column": "Placement", "values": {"P1": "seat-1", "P2": "seat-2"}},
+    "phase": {"column": "Operation", "values": {"PRE": "tare", "ON": "loaded", "POST": "zero_after"}},
+    "t_ns": {"column": "Elapsed ms"}
+  },
+  "channels": [{
+    "support_id": {"column": "Input", "values": {"CH1": "sw", "CH2": "se", "CH3": "ne", "CH4": "nw"}},
+    "instrument_id": {"column": "Meter serial"},
+    "value": {"column": "Reading"},
+    "unit": {"column": "Reading unit", "values": {"gram": "g"}}
+  }]
+}

@@ -31,6 +31,10 @@ REASONS = {
         "独立摆位不足。",
         "Too few independent setups.",
     ),
+    "issued_worksheet_unverified": (
+        "请核对本次下发的空白工作单原件和采集编号。",
+        "Check the original issued worksheet and acquisition ID.",
+    ),
     "unverified_acquisition": (
         "采集收据或原始秤数据未通过核验。",
         "The acquisition receipt or raw scale export could not be verified.",
@@ -576,6 +580,94 @@ def _setup(page, entry):
     return body + "</section>"
 
 
+def _instrument_import(page, imported):
+    """Show the operator where the original logger data could be checked."""
+    t = page.tr
+    body = (
+        "<section><h2>" + t("仪器导出复核", "Instrument export verification") + "</h2>"
+    )
+    body += _facts(
+        [
+            (t("仪器原始 CSV", "Original instrument CSV"), imported["source"]["ref"]),
+            (t("列映射文件", "Column mapping"), imported["mapping"]["ref"]),
+        ]
+    )
+    if imported["status"] != "VERIFIED":
+        return (
+            body
+            + "<p>"
+            + t(
+                "未能用原件复算并核对归档读数。请检查原始 CSV、列映射和归档文件。",
+                "The originals could not confirm the archived readings. Check the original CSV, mapping and archived file.",
+            )
+            + "</p></section>"
+        )
+    coverage = imported["coverage"]
+    body += _facts(
+        [
+            (t("原始数据行数", "Source data rows"), coverage["source_records"]),
+            (
+                t("完整读数 / 应有读数", "Matched / expected readings"),
+                f"{coverage['matched']} / {coverage['expected']}",
+            ),
+        ]
+    )
+    labels = {
+        "missing_source_value": t("原格为空", "Empty source cell"),
+        "shared_time_not_corroborated": t(
+            "共用采样时刻缺少同步依据",
+            "Shared timestamp lacks synchronization evidence",
+        ),
+        "missing_source_column": t("原表缺少指定列", "Source column missing"),
+        "ambiguous_source_column": t("原表列名重复", "Ambiguous source column"),
+        "unmapped_source_value": t("原值无对应映射", "Source value has no mapping"),
+        "foreign_acquisition_identity": t(
+            "原表与登记身份不符", "Source identity differs from registration"
+        ),
+        "malformed_source_record": t("原表行格式不符", "Malformed source row"),
+    }
+    locations = [
+        (d["source_row"], d["field"], labels.get(d["code"], d["code"]))
+        for d in imported["diagnostics"]
+        if d["source_row"] is not None
+    ]
+    if locations:
+        body += _table(
+            [
+                t("CSV 行号", "CSV line"),
+                t("字段", "Field"),
+                t("需复核的原因", "Reason for review"),
+            ],
+            locations[:20],
+        )
+    for group, label in (
+        ("missing", t("未找到", "Missing")),
+        ("duplicates", t("有重复", "Duplicate")),
+        ("incomplete", t("有缺项", "Incomplete")),
+    ):
+        cells = coverage[group]
+        if cells:
+            body += "<h3>" + label + f" ({len(cells)})</h3>"
+            body += _table(
+                [t("摆位", "Setup"), t("阶段", "Phase"), t("秤位", "Support")],
+                [(c["setup_id"], c["phase"], c["support_id"]) for c in cells[:20]],
+            )
+    if (
+        len(locations) > 20
+        or imported["diagnostics_truncated"]
+        or any(len(coverage[k]) > 20 for k in ("missing", "duplicates", "incomplete"))
+    ):
+        body += (
+            "<p>"
+            + t(
+                "各表最多显示 20 行。其余位置请查看导入报告和原始 CSV。",
+                "Each table shows up to 20 rows. Consult the import report and original CSV for other locations.",
+            )
+            + "</p>"
+        )
+    return body + "</section>"
+
+
 def render(report, *, language="zh"):
     """Render the replayed raw readings without pooling independent setups."""
     if report.get("schema") != "simtrail.weighing-report/1":
@@ -660,6 +752,9 @@ def render(report, *, language="zh"):
             summary,
         )
     body += "</section>"
+    imported = (report.get("evidence") or {}).get("instrument_import")
+    if imported:
+        body += _instrument_import(page, imported)
     setups = report.get("setups") or []
     if setups:
         body += "".join(_setup(page, s) for s in setups)
@@ -682,6 +777,7 @@ def render(report, *, language="zh"):
         ("registration", t("登记原件", "Registration")),
         ("acquisition", t("采集收据", "Acquisition receipt")),
         ("raw", t("原始秤读数", "Raw scale readings")),
+        ("issued_worksheet", t("下发的空白工作单", "Original issued worksheet")),
         ("qualification", t("方法与批准依据", "Method and criterion evidence")),
     ):
         item = (report.get("evidence") or {}).get(key)

@@ -140,3 +140,41 @@ def test_pending_receipt_has_no_fictitious_projection_and_cad_is_a_reference(fix
     item.update(kind="cad-reference", verified=False, observation_verified=False)
     html = render(report)
     assert 'class="foot reference"' in html and "CAD 参考轮廓" in html
+
+
+def test_import_shortfall_locates_source_line_and_missing_scale():
+    from simtrail.weighing_report import Page as ReportPage
+    from simtrail.weighing_report import _instrument_import
+
+    item = {
+        "source": {"ref": "received/logger.csv"},
+        "mapping": {"ref": "scale-map.json"},
+        "status": "VERIFIED",
+        "coverage": {
+            "source_records": 23,
+            "matched": 22,
+            "expected": 24,
+            "duplicates": [],
+            "incomplete": [],
+            "missing": [
+                {"setup_id": "second", "phase": "zero_after", "support_id": "NW"}
+            ],
+        },
+        "diagnostics": [
+            {"source_row": 17, "field": "t_ns", "code": "missing_source_value"}
+        ],
+        "diagnostics_truncated": False,
+    }
+    text = " ".join(Page(_instrument_import(ReportPage("zh"), item)).text)
+    for word in (
+        "received/logger.csv",
+        "22 / 24",
+        "17",
+        "原格为空",
+        "zero_after",
+        "NW",
+    ):
+        assert word in text
+    item["status"] = "UNVERIFIED"
+    text = " ".join(Page(_instrument_import(ReportPage("zh"), item)).text)
+    assert "未能用原件复算" in text and "22 / 24" not in text

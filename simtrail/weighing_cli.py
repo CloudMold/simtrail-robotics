@@ -40,13 +40,36 @@ def configure(parser):
     sheet.add_argument("--language", choices=("zh", "en"), default="zh")
     form = subs.add_parser(
         "prepare",
-        help="Create an unused measurement folder with CSV rows and a blank acquisition worksheet.",
+        help="Prepare one acquisition with an offline entry page, CSV rows and worksheet JSON.",
     )
+    form.add_argument("--language", choices=("zh", "en"), default="zh")
     record = subs.add_parser(
         "record",
         help="Index the returned readings and setup artifacts without changing the originals.",
     )
-    record.add_argument("--form", required=True, type=Path)
+    choice = record.add_mutually_exclusive_group(required=True)
+    choice.add_argument(
+        "--form",
+        type=Path,
+        help="Prepared worksheet referring to original CSV or JSON readings.",
+    )
+    choice.add_argument(
+        "--entry",
+        help="Browser-exported operator entry, relative to the evidence root.",
+    )
+    record.add_argument(
+        "--prepared-form",
+        metavar="REF",
+        help="With --entry, pin the independently retained blank worksheet relative to the evidence root.",
+    )
+    imp = subs.add_parser(
+        "import-csv",
+        help="Import an instrument CSV using an explicit mapping and retain its original evidence.",
+    )
+    imp.add_argument("--source-csv", required=True)
+    imp.add_argument("--mapping", required=True)
+    imp.add_argument("--form", required=True, type=Path)
+
     cond = subs.add_parser(
         "conditions",
         help="Bind actual setup condition observations to their local originals.",
@@ -103,15 +126,26 @@ def configure(parser):
     replay.add_argument("index_ref")
     replay.add_argument("--expect-index-sha256", required=True)
     replay.add_argument("--expect-registration-sha256")
-    for sub in (sheet, form, record, assess, stage, receive, cond, footprint):
+    for sub in (sheet, form, record, assess, stage, receive, cond, footprint, imp):
         sub.add_argument("--registration", required=True, type=Path)
         sub.add_argument(
             "--expect-registration-sha256",
-            required=sub in (form, record, cond, footprint),
+            required=sub in (form, record, cond, footprint, imp),
         )
-    for sub in (register, form, record, assess, receive, replay, cond, footprint):
+    for sub in (register, form, record, assess, receive, replay, cond, footprint, imp):
         sub.add_argument("--evidence-root", required=True, type=Path)
-    for sub in (draft, register, sheet, form, record, stage, receive, cond, footprint):
+    for sub in (
+        draft,
+        register,
+        sheet,
+        form,
+        record,
+        stage,
+        receive,
+        cond,
+        footprint,
+        imp,
+    ):
         sub.add_argument("--out", type=Path, required=True)
     for sub in (assess, replay):
         sub.add_argument("--format", choices=("json", "html"), default="json")
@@ -119,7 +153,7 @@ def configure(parser):
         sub.add_argument("--out", type=Path)
 
 
-def _prepare(reg, pin, root, out):
+def _prepare(reg, pin, root, out, *, language):
     if not reg["supports"] or any(
         reg[k] is None
         for k in (
@@ -159,6 +193,12 @@ def _prepare(reg, pin, root, out):
         folder = Path(tmp) / "capture"
         folder.mkdir(mode=0o700)
         (folder / "worksheet.json").write_text(_json(form), encoding="utf-8")
+        from .weighing_entry import render
+
+        (folder / "entry.html").write_text(
+            render(reg, form, language=language), encoding="utf-8"
+        )
+
         with (folder / "readings.csv").open("w", newline="", encoding="utf-8") as f:
             writer = csv.DictWriter(
                 f, fieldnames=evidence.csv_header(), lineterminator="\n"
@@ -177,18 +217,22 @@ def _prepare(reg, pin, root, out):
                                 "support_id": support["id"],
                             }
                         )
-        if os.name == "nt":
-            folder.rename(out)
-        else:
-            out.mkdir(mode=0o700)
-            try:
-                os.replace(folder, out)
-            except OSError:
-                out.rmdir()
-                raise
+        _publish_dir(folder, out)
 
 
-def _record(reg, pin, root, form):
+def _publish_dir(folder, out):
+    if os.name == "nt":
+        folder.rename(out)
+    else:
+        out.mkdir(mode=0o700)
+        try:
+            os.replace(folder, out)
+        except OSError:
+            out.rmdir()
+            raise
+
+
+def _record(reg, pin, root, form, *, raw_link=None):
     fields = {
         "schema",
         "registration_sha256",
@@ -268,7 +312,7 @@ def _record(reg, pin, root, form):
                 "recording_method",
             )
         },
-        "raw": link_file(root, form["raw_ref"]),
+        "raw": raw_link if raw_link is not None else link_file(root, form["raw_ref"]),
         "setups": cues,
     }
 
@@ -462,10 +506,102 @@ def execute(args):
         _write_new(args.out, _json(obj))
         return 0
     if args.action == "prepare":
-        _prepare(reg, pin, root, args.out)
+        _prepare(reg, pin, root, args.out, language=args.language)
         return 0
+    if args.action == "import-csv":
+        from .weighing_import import canonical_bytes, import_csv
+
+        form = read_input(args.form)
+        if (
+            not isinstance(form, dict)
+            or form.get("schema") != "simtrail.weighing-worksheet/1"
+            or form.get("registration_sha256") != pin
+            or not isinstance(form.get("acquisition_id"), str)
+            or not isinstance(form.get("setups"), list)
+        ):
+            raise ValueError("Select the worksheet for this registration.")
+        if not all(
+            isinstance(s, dict) and isinstance(s.get("setup_id"), str)
+            for s in form["setups"]
+        ):
+            raise ValueError("Expected identified setup rows.")
+        dest = args.out.absolute()
+        folder_ref = dest.parent.resolve(strict=True).relative_to(root) / dest.name
+        mapped = import_csv(
+            args.source_csv,
+            args.mapping,
+            evidence_root=root,
+            registration=reg,
+            acquisition_id=form["acquisition_id"],
+            setup_ids=[s["setup_id"] for s in form["setups"]],
+        )
+        raw = canonical_bytes(mapped["rows"])
+        link = {
+            "ref": (folder_ref / "readings.json").as_posix(),
+            "sha256": hashlib.sha256(raw).hexdigest(),
+        }
+        if link["sha256"] != mapped["canonical_sha256"]:
+            raise ValueError("Imported output digest differs.")
+        acquisition = _record(
+            reg,
+            pin,
+            root,
+            {
+                **form,
+                "recording_method": "instrument_export",
+                "format": "json",
+                "raw_ref": link["ref"],
+            },
+            raw_link=link,
+        )
+        acquisition["import_provenance"] = mapped["provenance"]
+        with TemporaryDirectory(dir=dest.parent) as tmp:
+            stage = Path(tmp) / "import"
+            stage.mkdir(mode=0o700)
+            (stage / "readings.json").write_bytes(raw)
+            (stage / "acquisition.json").write_text(
+                _json(acquisition), encoding="utf-8"
+            )
+            (stage / "import-report.json").write_text(
+                _json({k: v for k, v in mapped.items() if k != "rows"}),
+                encoding="utf-8",
+            )
+            _publish_dir(stage, dest)
+        print(
+            _json(
+                {
+                    "status": mapped["status"],
+                    "canonical_sha256": link["sha256"],
+                    "acquisition_ref": (folder_ref / "acquisition.json").as_posix(),
+                }
+            )
+        )
+        return 0 if mapped["status"] == "MAPPED" else 3
     if args.action == "record":
-        _write_new(args.out, _json(_record(reg, pin, root, read_input(args.form))))
+        if args.entry is not None:
+            from .reader_batch_evidence import _read
+            from .weighing_entry_data import entry_rows, verify_issued_worksheet
+
+            ref, data = _read(root, args.entry)
+            entry = parse_input(data)
+            entry_rows(entry, reg, pin=pin)
+            acquisition = _record(reg, pin, root, entry["worksheet"], raw_link=ref)
+            acquisition["format"] = "entry-json"
+            if args.prepared_form is not None:
+                issued_ref, issued_raw = _read(root, args.prepared_form)
+                verify_issued_worksheet(
+                    parse_input(issued_raw),
+                    entry["worksheet"],
+                    expected_setups=reg["min_setups"],
+                )
+                acquisition["issued_worksheet"] = issued_ref
+        else:
+            if args.prepared_form is not None:
+                raise ValueError(
+                    "--prepared-form applies only to a browser return selected with --entry."
+                )
+            acquisition = _record(reg, pin, root, read_input(args.form))
+        _write_new(args.out, _json(acquisition))
         return 0
     reg_ref = args.registration.resolve(strict=True).relative_to(root).as_posix()
     index, report = evidence.build_weighing(

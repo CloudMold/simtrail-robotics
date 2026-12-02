@@ -218,6 +218,22 @@ def _milligrams(value, unit):
     return int(exact)
 
 
+def _entry_readings(root, raw_link, reg, capture):
+    from .weighing_entry_data import entry_rows, verify_issued_worksheet
+
+    entry = _doc(root, raw_link)
+    rows = entry_rows(entry, reg, pin=capture["registration_sha256"], capture=capture)
+    if "issued_worksheet" not in capture:
+        return rows, None
+
+    def verify(link):
+        verify_issued_worksheet(
+            _doc(root, link), entry["worksheet"], expected_setups=reg["min_setups"]
+        )
+
+    return rows, _checked(capture["issued_worksheet"], verify)
+
+
 def _raw(root, link, fmt):
     _, raw = _read(root, link["ref"], link["sha256"])
     if fmt == "json":
@@ -566,7 +582,9 @@ def _parse_capture(root, link, reg, pin):
     }
     if (
         not isinstance(doc, dict)
-        or set(doc) not in (fields, fields | {"recording_method"})
+        or not fields
+        <= doc.keys()
+        <= fields | {"recording_method", "import_provenance", "issued_worksheet"}
         or "recording_method" in doc
         and doc["recording_method"]
         not in ("operator_transcription", "instrument_export")
@@ -575,7 +593,9 @@ def _parse_capture(root, link, reg, pin):
         or any(doc[k] != reg[k] for k in (*weighing.IDENTITY, *STATE))
         or not _text(doc["operator_id"])
         or not _aware_time(doc["recorded_at"])
-        or doc["format"] not in ("csv", "json")
+        or doc["format"] not in ("csv", "json", "entry-json")
+        or doc["format"] == "entry-json"
+        and doc.get("recording_method") != "operator_transcription"
         or not isinstance(doc["setups"], list)
         or len(doc["setups"]) > 32
         or not _text(doc["acquisition_id"])
@@ -583,6 +603,28 @@ def _parse_capture(root, link, reg, pin):
         raise ValueError(
             "Capture does not match the registered assembly, pose or weighing session."
         )
+    if "issued_worksheet" in doc:
+        if doc["format"] != "entry-json":
+            raise ValueError(
+                "Only an entry-json acquisition can reference an issued worksheet."
+            )
+        _reference(doc["issued_worksheet"])
+    if "import_provenance" in doc:
+        from .weighing_import import IMPORT_SCHEMA
+
+        p = doc["import_provenance"]
+        if (
+            doc["format"] != "json"
+            or doc.get("recording_method") != "instrument_export"
+            or not isinstance(p, dict)
+            or set(p) != {"schema", "source", "mapping"}
+            or p["schema"] != IMPORT_SCHEMA
+        ):
+            raise ValueError(
+                "CSV replay needs the original source, mapping and canonical JSON acquisition."
+            )
+        _reference(p["source"])
+        _reference(p["mapping"])
     uid = UUID(doc["acquisition_id"])
     if uid.version != 4 or str(uid) != doc["acquisition_id"]:
         raise ValueError("Use the acquisition's original UUID4.")
@@ -634,6 +676,55 @@ def _integrity(rows):
     )
 
 
+def _replay_csv(root, reg, cap, blocked):
+    from .weighing_import import import_csv
+
+    prov = cap["import_provenance"]
+    result = {
+        "source": prov["source"],
+        "mapping": prov["mapping"],
+        "status": "UNVERIFIED",
+        "reason": "instrument_csv_sources_unavailable",
+    }
+    try:
+        if any(prov[k]["sha256"] in blocked for k in ("source", "mapping")):
+            raise ValueError("CSV imports require distinct original input files.")
+        mapped = import_csv(
+            prov["source"],
+            prov["mapping"],
+            evidence_root=root,
+            registration=reg,
+            acquisition_id=cap["acquisition_id"],
+            setup_ids=[s["setup_id"] for s in cap["setups"]],
+        )
+        result.update(
+            mapping_status=mapped["status"],
+            coverage=mapped["coverage"],
+            diagnostics=mapped["diagnostics"],
+            diagnostic_count=mapped["diagnostic_count"],
+            diagnostics_truncated=mapped["diagnostics_truncated"],
+            context_fields=mapped["context_fields"],
+            shared_time_evidence=mapped["shared_time_evidence"],
+            unused_columns=mapped["unused_columns"],
+            canonical_sha256=mapped["canonical_sha256"],
+        )
+        if mapped["canonical_sha256"] != cap["raw"]["sha256"]:
+            result["reason"] = "derived_readings_differ_from_export"
+        else:
+            result.update(status="VERIFIED", reason="replayed_csv_export")
+    except (
+        ValueError,
+        TypeError,
+        KeyError,
+        OSError,
+        OverflowError,
+        RuntimeError,
+        csv.Error,
+    ):
+        pass
+    return result
+
+
 def _assess(root, reg, reg_link, acq):
     core = core_registration(reg)
     core_pin = weighing.plan_digest(core)
@@ -661,9 +752,20 @@ def _assess(root, reg, reg_link, acq):
             if raw_link["sha256"] in blocked:
                 raise ValueError("Use a separate original measurement export.")
             blocked.add(raw_link["sha256"])
-            observations, problems = _measurement_rows(
-                reg, cap, _raw(root, raw_link, cap["format"])
-            )
+            if cap["format"] == "entry-json":
+                if "issued_worksheet" in cap:
+                    evidence["issued_worksheet"] = _row(
+                        cap["issued_worksheet"],
+                        "UNVERIFIED",
+                        "issued_worksheet_unverified",
+                    )
+                    blocked.add(cap["issued_worksheet"]["sha256"])
+                rows, issued = _entry_readings(root, raw_link, reg, cap)
+                if issued is not None:
+                    evidence["issued_worksheet"] = issued
+            else:
+                rows = _raw(root, raw_link, cap["format"])
+            observations, problems = _measurement_rows(reg, cap, rows)
             raw_sha = raw_link["sha256"]
             evidence["raw"] = _row(
                 raw_link,
@@ -682,6 +784,18 @@ def _assess(root, reg, reg_link, acq):
             csv.Error,
         ):
             problems.add("unverified_acquisition")
+    if evidence.get("issued_worksheet", {}).get("status") == "UNVERIFIED":
+        problems.add("issued_worksheet_unverified")
+    imported = None
+    if cap is not None and "import_provenance" in cap:
+        imported = _replay_csv(root, reg, cap, blocked)
+        evidence["instrument_import"] = imported
+        blocked.update(imported[k]["sha256"] for k in ("source", "mapping"))
+        if imported["status"] != "VERIFIED":
+            problems.add(imported["reason"])
+            evidence["raw"].update(status="UNVERIFIED", reason=imported["reason"])
+        elif imported["mapping_status"] != "MAPPED":
+            problems.add("incomplete_instrument_mapping")
     when = datetime.fromisoformat(cap["recorded_at"]) if cap else None
     q = _qualifications(root, reg, blocked)
     evidence["qualification"] = q
@@ -819,6 +933,8 @@ def _assess(root, reg, reg_link, acq):
             *q["calibrations"].values(),
             q["criteria"][metric],
         ]
+        if "issued_worksheet" in evidence:
+            sources.append(evidence["issued_worksheet"])
         if metric != "mass_mg":
             sources.append(q["coordinates"])
         if metric == "margin_um":
@@ -886,7 +1002,23 @@ def _assess(root, reg, reg_link, acq):
         "station_policy_sha256": station_policy_digest(reg),
         "recorded_at": cap["recorded_at"] if cap else None,
         "recording_method": cap.get("recording_method", "unreported") if cap else None,
-        "reading_provenance": "pinned_reading_file" if raw_sha else None,
+        "reading_provenance": (
+            "replayed_csv_export"
+            if raw_sha and imported["status"] == "VERIFIED"
+            else "unverified_csv_import"
+        )
+        if imported
+        else "pinned_reading_file"
+        if raw_sha
+        else None,
+        **(
+            {
+                "instrument_source_sha256": imported["source"]["sha256"],
+                "instrument_mapping_sha256": imported["mapping"]["sha256"],
+            }
+            if imported and imported["status"] == "VERIFIED"
+            else {}
+        ),
         "acquisition_id": cap["acquisition_id"] if cap else None,
         "raw_sha256": raw_sha,
         "acquisition_sha256": acq["sha256"] if acq else None,

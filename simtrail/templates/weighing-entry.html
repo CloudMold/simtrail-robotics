@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="$lang"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-$script_hash'; style-src 'sha256-$style_hash'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>$title · SimTrail</title><style>$style</style></head>
+<body><main>
+<header><h1>$title</h1><p id="subtitle"></p></header>
+<section><h2 data-i="identity"></h2><dl id="facts"></dl>
+<details><summary data-i="layout"></summary><div class="plot">$scale_plot</div></details>
+<div class="grid"><label><span data-i="operator"></span><input id="operator" autocomplete="off" maxlength="256"></label>
+<label><span data-i="recorded"></span><input id="recorded" autocomplete="off" placeholder="YYYY-MM-DDThh:mm:ss+08:00"></label></div></section>
+<section class="controls"><h2 data-i="resume"></h2><label><span data-i="resumeHint"></span><input id="draft" type="file" accept=".json,application/json"></label></section>
+<p class="note" id="guidance"></p><div id="setups"></div>
+<section class="actions"><h2 data-i="save"></h2><p data-i="saveHint"></p><p class="note" data-i="archive"></p>
+<div class="buttons controls"><button type="button" class="primary" id="download" data-i="download"></button><button type="button" id="print" data-i="print"></button></div>
+<p id="message" role="status" aria-live="polite"></p></section>
+</main><script type="application/json" id="packet">$data</script><script>$script</script></body></html>

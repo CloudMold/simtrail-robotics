@@ -814,6 +814,10 @@ def _weighing_quantity(report, criterion):
             "recording_method",
         )
     }
+    if "instrument_source_sha256" in report:
+        data.update(instrument_source_sha256=report["instrument_source_sha256"],
+                    instrument_mapping_sha256=report["instrument_mapping_sha256"],
+                    reading_provenance=report["reading_provenance"])
     views = []
     for setup in report["setups"]:
         measured = setup.get("report")

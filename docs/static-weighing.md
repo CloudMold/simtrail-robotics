@@ -24,7 +24,35 @@ simtrail weighing prepare --registration registration.json --expect-registration
   --evidence-root . --out capture-01
 ```
 
-The registration command prints the original file SHA-256 and stable station policy digest. Retain the approved digest independently. The editable/printable HTML supports field work. The new acquisition folder contains a CSV with blank readings and a worksheet JSON. Put the **actual** instrument label, monotonic acquisition time, decimal reading and unit in each CSV row. Time values are nanoseconds relative to this acquisition's actual start (`recorded_at`, with timezone). Keep missing channels blank. A line number is not a timestamp. For a scale export, retain the original file and record how it maps to the supported columns. Select `operator_transcription` for readings entered from a display.
+The registration command prints the original file SHA-256 and stable station policy digest. Retain the approved digest independently. `prepare` creates one acquisition ID shared by `entry.html`, `worksheet.json` and the blank `readings.csv`. Add `--language en` for English entry labels. Choose the input that matches your station.
+
+### When an operator reads the displays
+
+Open the generated `capture-01/entry.html` in a local browser, even with the network disconnected. Enter the actual instrument, displayed decimal value and unit for each support in each phase. If the logger recorded an elapsed time, enter it in nanoseconds relative to this acquisition’s actual start. Leave an unknown time empty. Download `entry.json` to save progress and reopen it in **the same entry page** to continue. A second export of this worksheet still describes one acquisition.
+
+Keep the downloaded file in the evidence root. Enter paths to actual setup photos and condition or contact records there. Give later versions distinct filenames. The following command binds the exact downloaded bytes to the receipt.
+
+```sh
+simtrail weighing record --registration registration.json --expect-registration-sha256 "$REGISTERED_SHA" \
+  --entry capture-01/entry.json --prepared-form capture-01/worksheet.json \
+  --evidence-root . --out acquired.json
+```
+
+Retain the untouched blank worksheet for `--prepared-form`. This optional check matches the issued acquisition and placements and checks the pinned blank again on replay.
+
+### When a scale or logger exports CSV
+
+Keep the original export and create a separate column mapping. In the prepared worksheet fill the actual operator, acquisition start and per-placement file references. Specify the source’s units, elapsed-time origin and columns explicitly. A long table can carry one observation per row. A wide table can use a separate observed time per channel. Claim a shared timestamp across channels only when the retained instrument evidence establishes synchronous acquisition. [Worked synthetic export and mapping](../examples/static-weighing/README.md)
+
+```sh
+simtrail weighing import-csv --registration registration.json --expect-registration-sha256 "$REGISTERED_SHA" \
+  --evidence-root . --form capture-01/worksheet.json --source-csv instrument/original.csv \
+  --mapping instrument/columns.json --out imported-01
+simtrail weighing evaluate --registration registration.json --acquisition imported-01/acquisition.json \
+  --evidence-root . --index-out import-index.json --format html --out import-report.html
+```
+
+The new directory contains derived readings, the acquisition receipt and diagnostics. An incomplete mapping returns exit code 3 and preserves the readings that could be recovered. Review the import report before interpreting the weighing result. Replay reopens the original export and mapping and checks the derived rows. For a canonical CSV already filled in by hand, the original `record --form` workflow below remains available.
 
 ## Distinguish real contact from the supports of the scale
 

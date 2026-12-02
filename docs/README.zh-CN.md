@@ -54,7 +54,9 @@ uv run --locked --python 3.11 simtrail serve --plan examples/private-station/pla
 
 ### 同样重，受力位置也一样吗？
 
-两组虚构装配的净重都是 **720 g**，偏载却让水平合力移位，足底名义边界余量从 **17 mm** 降到 **7 mm**。报告保留各秤去皮、加载、卸载复零的读数，以及每次摆位的误差范围。另有一份公开测力板记录，可逐帧重算 6,000 个压力中心坐标。[看称重对照](https://karekin.github.io/simtrail-robotics/static-weighing/) · [工作单与操作方法](static-weighing.md)
+两组虚构装配的净重都是 **720 g**，偏载却让水平合力移位，足底名义边界余量从 **17 mm** 降到 **7 mm**。报告保留各秤去皮、加载、卸载复零的读数，以及每次摆位的误差范围。另有一份公开测力板记录，可逐帧重算 6,000 个压力中心坐标。现场可以断网填秤单、中途保存，或直接导入仪器 CSV。复核时能重新打开原件，查出哪条读数缺证。[看称重对照](https://karekin.github.io/simtrail-robotics/static-weighing/) · [工作单与操作方法](static-weighing.md)
+
+**拿到秤以后怎么用？** 双击 `weighing prepare` 生成的 `entry.html`，按每次摆位分别填写空载、加载和卸载复零三组数据。有一格没量到就留空，点“下载 entry.json”保存，稍后在同一张工位页恢复。已有仪器 CSV 时，保存原文件，再用列映射指明秤号、读数、单位和采样时钟。两种方式都可以回到原始文件重新计算。可以先用公开样例练一次，再接实物。[下载离线合成称重包](https://github.com/karekin/simtrail-robotics/releases/download/v0.18.0/simtrail-weighing-station-v0.18.0.zip) · [从零复现](../examples/static-weighing/README.md)
 
 ### 上电前，先检查送来的打印件
 

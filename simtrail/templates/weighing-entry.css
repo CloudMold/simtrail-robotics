@@ -1,0 +1,289 @@
+:root {
+  color-scheme: light;
+  font:
+    16px/1.48 system-ui,
+    "PingFang SC",
+    sans-serif;
+  color: #1d342a;
+  background: #f5f4ed;
+  --line: #c9d4cb;
+  --muted: #53695d;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  width: min(1080px, calc(100% - 32px));
+  margin: 22px auto;
+}
+h1,
+h2,
+h3,
+p,
+figure {
+  margin: 0;
+}
+h1 {
+  font-size: clamp(27px, 4vw, 40px);
+  line-height: 1.18;
+}
+h2 {
+  font-size: 20px;
+  margin-bottom: 6px;
+}
+h3 {
+  font-size: 17px;
+  margin: 14px 0 5px;
+}
+p {
+  margin: 5px 0;
+}
+section {
+  margin: 13px 0;
+  background: #fffef9;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: clamp(14px, 2.2vw, 24px);
+  min-width: 0;
+}
+dl {
+  display: grid;
+  grid-template-columns: minmax(74px, max-content) minmax(0, 1fr);
+  gap: 3px 13px;
+  margin: 8px 0;
+  font-size: 14px;
+}
+dt,
+.note,
+.caption {
+  color: var(--muted);
+}
+dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.note,
+.caption {
+  font-size: 14px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+  gap: 7px 14px;
+  margin: 8px 0;
+}
+label {
+  display: grid;
+  gap: 3px;
+  font-size: 14px;
+}
+input,
+select {
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  padding: 7px;
+  border: 1px solid #9baa9e;
+  border-radius: 4px;
+  font: inherit;
+  background: white;
+  color: inherit;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  border-spacing: 0;
+  text-align: left;
+  table-layout: fixed;
+}
+th,
+td {
+  font-size: 14px;
+  padding: 5px;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+thead th {
+  background: #e9efe8;
+}
+tbody th {
+  font-weight: 500;
+}
+small {
+  display: block;
+  color: var(--muted);
+  font-weight: 400;
+  font-size: 12px;
+}
+summary {
+  cursor: pointer;
+  color: #254b39;
+}
+.plot {
+  max-width: 350px;
+  margin: auto;
+}
+figure svg {
+  width: 100%;
+  height: auto;
+}
+.sensor {
+  fill: #166376;
+  stroke: white;
+  stroke-width: 1;
+}
+.sensor-label {
+  font-weight: bold;
+}
+svg text {
+  font:
+    11px system-ui,
+    sans-serif;
+  fill: #263c30;
+}
+.buttons {
+  display: flex;
+  gap: 9px;
+  flex-wrap: wrap;
+  margin: 9px 0;
+}
+button {
+  font: inherit;
+  padding: 7px 12px;
+  border: 1px solid #9aaa9e;
+  border-radius: 5px;
+  background: white;
+  color: #244d38;
+  cursor: pointer;
+}
+.primary {
+  background: #245f46;
+  color: white;
+  border-color: #245f46;
+}
+:focus-visible {
+  outline: 3px solid #ba701e;
+  outline-offset: 2px;
+}
+.error {
+  color: #952b20;
+}
+#message:not(:empty) {
+  border-left: 2px solid currentColor;
+  padding-left: 8px;
+}
+.print-value {
+  display: none;
+}
+@media (max-width: 650px) {
+  body {
+    width: calc(100% - 20px);
+  }
+  dl {
+    grid-template-columns: minmax(70px, 0.48fr) minmax(0, 1fr);
+  }
+  table,
+  tbody,
+  tr {
+    display: block;
+  }
+  thead {
+    position: absolute;
+    clip-path: inset(50%);
+    height: 1px;
+    width: 1px;
+    overflow: hidden;
+  }
+  tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px 8px;
+    padding: 7px 0;
+    border-top: 1px solid var(--line);
+  }
+  tbody th {
+    grid-column: 1/-1;
+    font-weight: bold;
+  }
+  tbody td,
+  tbody th {
+    display: block;
+    border: 0;
+    padding: 0;
+  }
+  tbody td::before {
+    content: attr(data-label);
+    font-size: 12px;
+    color: var(--muted);
+  }
+}
+@page {
+  size: A4;
+  margin: 12mm;
+}
+@media print {
+  body {
+    width: auto;
+    margin: 0;
+    background: white;
+    font-size: 9pt;
+  }
+  .controls,
+  button,
+  #message,
+  .actions,
+  details {
+    display: none;
+  }
+  h1 {
+    font-size: 17pt;
+  }
+  h2 {
+    font-size: 12pt;
+  }
+  h3 {
+    font-size: 10pt;
+    margin: 5pt 0 2pt;
+  }
+  section {
+    padding: 5pt;
+    margin: 5pt 0;
+    border-radius: 0;
+  }
+  dl,
+  .note,
+  .caption,
+  label,
+  td,
+  th {
+    font-size: 8pt;
+  }
+  td,
+  th {
+    padding: 2pt;
+  }
+  tbody tr {
+    break-inside: avoid;
+  }
+  thead {
+    display: table-header-group;
+  }
+  input,
+  select {
+    display: none;
+  }
+  .print-value {
+    display: block;
+    min-height: 1.2em;
+    overflow-wrap: anywhere;
+    border-bottom: 1px solid #8d9d91;
+  }
+  .grid {
+    margin: 4pt 0;
+  }
+  h1,
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+}

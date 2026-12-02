@@ -48,7 +48,7 @@ An XL330-M077-T and an XL330-M288-T look similar. An isolated read identifies mo
 
 ### Same mass, different support margin
 
-Two fictional assemblies both measure **720 g**. A shifted load moves the horizontal resultant and cuts the nominal foot-contact margin from **17 to 7 mm**. The receipt shows all support readings, independent placements and uncertainty intervals. A separate replay compares 6,000 published force-plate frames with their original center-of-pressure coordinates. [Inspect the two cases](https://karekin.github.io/simtrail-robotics/static-weighing/) · [Weigh an assembly](docs/static-weighing.md)
+Two fictional assemblies both measure **720 g**. A shifted load moves the horizontal resultant and cuts the nominal foot-contact margin from **17 to 7 mm**. The receipt shows all support readings, independent placements and uncertainty intervals. A separate replay compares 6,000 published force-plate frames with their original center-of-pressure coordinates. An operator can enter readings offline, save a partial session or import a scale CSV and replay the original export. [Inspect the two cases](https://karekin.github.io/simtrail-robotics/static-weighing/) · [Weigh an assembly](docs/static-weighing.md)
 
 ### Check the printed part before plugging it in
 
