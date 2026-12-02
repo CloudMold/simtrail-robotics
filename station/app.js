@@ -73,6 +73,24 @@ const text = {
     replayed_tool_contract: "从原始答卷与工具目录复算",
     contractVersion: "测试软件版本", contractModel: "推理模型修订", contractSuite: "登记题集",
     contractCounts: "规则通过 / 总题数", contractGaps: "不符合 / 待证", contractThreshold: "预定通过门槛", contractCatalogue: "工具目录 SHA-256",
+    static_weighing_criterion: "从同一批秤表和摆位原件复算此项静态量。",
+    replayed_static_weighing: "以原始竖向载荷、秤位和摆位证据计算",
+    unqualified_static_weighing: "原始读数已读取，支持该项的证据仍待核",
+    weighing_evidence_changed: "原始读数已保留。请补回缺失或变化的校准、摆位或接触原件。",
+    mass_mg: "总质量", cop_x_um: "水平载荷中心 X", cop_y_um: "水平载荷中心 Y", margin_um: "到实测接触边界的裕度",
+    operator_transcription: "操作员抄录原始秤表",
+    weighQuantity: "静态测量项", weighLimits: "批准的限值", weighInterval: "测量区间", weighPlacement: "摆位",
+    weighSupport: "坐标系 / 姿态", weighLoad: "载荷 / 电池", weighScope: "测量范围",
+    weighNote: "静态竖向载荷与水平投影。重心高度和单脚动态需要单独测量。",
+    missing_or_invalid_force_reading: "缺少有效秤表读数", negative_net_reaction: "扣除自重后出现负载荷，需检查秤与摆位",
+    unverified_support_calibration: "该秤的校准原件待核", unverified_support_coordinates: "秤位坐标原件待核",
+    unverified_measured_footprint: "缺少实测接触范围的有效原件", cad_reference_only: "当前接触范围来自设计资料",
+    missing_zero_recheck: "缺少复零读数", criterion_limits_unknown: "此项工程限值尚未确定",
+    criterion_unapproved: "此项限值待批准", weighing_setup_unverified: "摆位待核",
+    outside_limits: "测量区间在限值外", within_limits: "测量区间在限值内",
+    repeated_placement_agreement: "重复独立摆位的结果一致", insufficient_placements: "独立摆位次数不足",
+    placement_disagreement_or_missing_evidence: "重复摆位不一致，或缺少本项所需原件", source_integrity_failure: "所引用原件未通过核验",
+    weighRun: "各静态量共用的采集编号", weighSetups: "有效摆位 / 要求次数", weighMissing: "待证", reference_only_weighing_quantity: "此量只登记为参考，还没有批准的必检判据",
     endurance_criterion: "已按登记的运行时窗、采样证据和通道条件重算。",
     replayed_endurance_trace: "重放该设备的原始耐久遥测",
     enduranceCoverage: "有效覆盖 / 计划时长", enduranceComplete: "连续覆盖已证实", endurancePartial: "连续覆盖不足",
@@ -245,6 +263,24 @@ const text = {
     replayed_tool_contract: "Recomputed from original responses and tool catalogue",
     contractVersion: "Tested software version", contractModel: "Inference model revision", contractSuite: "Registered suite",
     contractCounts: "Structurally valid / registered cases", contractGaps: "Invalid / inconclusive", contractThreshold: "Registered threshold", contractCatalogue: "Catalogue SHA-256",
+    static_weighing_criterion: "Replayed the same original scale readings and placement evidence for this static quantity.",
+    replayed_static_weighing: "Computed from original vertical loads, scale locations and setup evidence",
+    unqualified_static_weighing: "Raw readings retained; supporting evidence still needs verification",
+    weighing_evidence_changed: "Original readings are available. Restore missing or changed qualification, placement or contact evidence.",
+    mass_mg: "Total mass", cop_x_um: "Horizontal center of pressure X", cop_y_um: "Horizontal center of pressure Y", margin_um: "Margin to the measured contact boundary",
+    operator_transcription: "Operator-transcribed scale readings",
+    weighQuantity: "Static quantity", weighLimits: "Approved limits", weighInterval: "Measured interval", weighPlacement: "Placement",
+    weighSupport: "Frame / pose", weighLoad: "Payload / battery", weighScope: "Scope",
+    weighNote: "Static vertical loads and horizontal projection. Height and dynamic single-foot behavior require separate measurements.",
+    missing_or_invalid_force_reading: "Missing valid original scale readings", negative_net_reaction: "Negative net load. Check the scale and placement",
+    unverified_support_calibration: "Verify scale calibration", unverified_support_coordinates: "Verify the scale coordinates",
+    unverified_measured_footprint: "Verify measured footprint evidence", cad_reference_only: "Footprint is a design reference",
+    missing_zero_recheck: "Missing post-measurement zero check", criterion_limits_unknown: "Engineering limits pending",
+    criterion_unapproved: "Limit approval pending", weighing_setup_unverified: "Unverified placement",
+    outside_limits: "Interval outside limits", within_limits: "Interval within limits",
+    repeated_placement_agreement: "Independent placements agree", insufficient_placements: "More independent placements are required",
+    placement_disagreement_or_missing_evidence: "Placements disagree or required evidence is missing", source_integrity_failure: "Original evidence could not be verified",
+    weighRun: "Acquisition shared by these quantities", weighSetups: "Eligible / required placements", weighMissing: "Pending evidence", reference_only_weighing_quantity: "This quantity is registered for reference only",
     endurance_criterion: "Replayed the registered time window, telemetry and channel conditions.",
     replayed_endurance_trace: "Replayed this unit's original endurance telemetry",
     enduranceCoverage: "Covered / required duration", enduranceComplete: "Continuous coverage established", endurancePartial: "Continuous coverage incomplete",
@@ -518,6 +554,23 @@ function drawDimensionalAxes(detail, measurement) {
 
 function measurementFacts(check) {
   const m = check.measured;
+  if (check.category === "static_weighing" && isObject(m)) {
+    const v = m.criterion_result;
+    const number = (n) => Number.isFinite(n) && Math.abs(n) <= Number.MAX_SAFE_INTEGER
+      ? (n / 1000).toLocaleString(state.lang,{maximumFractionDigits:3}) + (m.criterion === "mass_mg" ? " g" : " mm") : t("weighMissing");
+    const interval = (x) => Array.isArray(x) && x.length === 2 ? number(x[0]) + " – " + number(x[1]) : t("weighMissing");
+    const limits = [v.lower == null ? null : "≥ " + number(v.lower),
+                    v.upper == null ? null : "≤ " + number(v.upper)].filter(Boolean).join(" · ");
+    const rows = [[t("weighQuantity"),t(m.criterion)],[t("weighRun"),m.acquisition_id],[t("weighLimits"),limits || t("weighMissing")],
+      [t("weighSetups"), `${v.eligible_setups} / ${v.min_setups}`],[t("weighSupport"), [m.frame_id,m.pose_id].map(display).join(" / ")],
+      [t("weighLoad"),[m.payload_id,m.battery_id].map(display).join(" / ")],
+      [t("dimMethod"),t(m.recording_method)],[t("weighScope"),t("weighNote")]];
+    for (const setup of m.setups)
+      rows.push([t("weighPlacement") + " " + setup.setup_id,
+        number(setup.value) + " · " + interval(setup.interval) + (setup.reason && setup.calculation_status !== "PASS" ? " · " + t(setup.reason) : "")]);
+    if (check.status !== "PASS") rows.push([t("reason"), t(v.reason)]);
+    return rows;
+  }
   if (check.category === "tool_contract" && isObject(m))
     return [
       [t("contractVersion"), m.software_version], [t("contractModel"), m.model_revision],
