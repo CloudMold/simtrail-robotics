@@ -1,0 +1,14 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>同样 720 g，承重分布一样吗？ · SimTrail</title><style>:root{font:16px/1.55 system-ui,sans-serif;color:#1c382b;background:#f5f4ed}*{box-sizing:border-box}main{max-width:920px;margin:24px auto;background:#fffefa;padding:clamp(13px,3vw,28px);border:1px solid #cbd4cb;border-radius:9px}h1,h2,p{margin:0}h1{font-size:clamp(27px,4vw,43px)}h2{font-size:19px;margin-top:12px}p{margin:6px 0}table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:5px;border-bottom:1px solid #ced4ca;text-align:left;overflow-wrap:anywhere}.scroll{overflow-x:auto}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#ecf1e8;padding:9px}a{color:#1f654d} .diagrams{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.diagrams>div{background:#f8f8f1;padding:8px;border:1px solid #ccd5cd}
+figure,h3{margin:0}figure svg{width:100%;height:auto;max-height:200px}svg text{font:11px system-ui,sans-serif;fill:#24362b}.sensor{fill:#166376;stroke:#fffdf3;stroke-width:1}.sensor-label{font-weight:bold}.foot{stroke:#48764a;fill:#dce8d9;stroke-width:1.8}.range{fill:#e9b966;stroke:#885535;stroke-width:1.2}.cop{fill:none;stroke:#85274b;stroke-width:2}.caption{font-size:12px;color:#536559}
+@media(max-width:600px){.diagrams{grid-template-columns:minmax(0,1fr)}}
+@media print{main{margin:0;border:0;padding:0;background:white}tr{break-inside:avoid}}</style></head><body><main>
+<h1>同样 720 g，承重分布一样吗？</h1><p>Equal net load, different projected resultants · SimTrail</p>
+<p>虚构展示架由四台秤支承刚性台板。每组先空载称量，再加载，最后卸载复零。足底接触边界单独从另一个原件读取。合成判据要求质量和保守边界余量均符合登记范围。</p>
+<div class="diagrams">$diagrams</div><div class="scroll"><table><thead><tr><th>情形</th><th>独立摆位</th><th>净载 g</th><th>名义 X, Y (mm)</th><th>本摆位</th><th>本次交验</th></tr></thead><tbody>$rows</tbody></table></div>
+<p>第一次居中时每秤净载 180 g。偏载时右侧每秤 270 g、左侧每秤 90 g，总数仍为 720 g。重摆后重新采集三相读数与照片；同一摆位重复导出不能增加独立摆位数。最后一例第二次摆位缺一台秤的卸载复零记录，仍可见名义读数，资格判定待证。</p>
+<p>每份报告分别画出秤点、足底边界、竖向合力投影和不确定范围。静止称重未测得质心高度，无法据此许可动态运动。 / These software fixtures demonstrate a static projected resultant; physical performance remains inconclusive.</p>
+<h2>复现 / Reproduce</h2><pre>uv run python examples/static-weighing/generate.py /tmp/simtrail-static-weighing</pre>
+<p>各目录含原始秤 CSV、摆位和足底原件、证据索引、中英可打印报告和空白工作单。</p>
+<a href="https://github.com/karekin/simtrail-robotics/blob/main/examples/static-weighing/generate.py">生成脚本 / Generator</a>
+</main></body></html>

@@ -46,6 +46,10 @@ The start and end timestamps match, yet one log is missing the hottest part of t
 
 An XL330-M077-T and an XL330-M288-T look similar. An isolated read identifies model **1190** or **1200**. Even two correctly received pieces can share the same primary address when assigned to one link. Try the two-piece example to see where a receiving pass becomes a wiring-plan conflict. [Open the read-only example](https://karekin.github.io/simtrail-robotics/servo/) · [Use a receiving fixture](docs/servo-receiving.md)
 
+### Same mass, different support margin
+
+Two fictional assemblies both measure **720 g**. A shifted load moves the horizontal resultant and cuts the nominal foot-contact margin from **17 to 7 mm**. The receipt shows all support readings, independent placements and uncertainty intervals. A separate replay compares 6,000 published force-plate frames with their original center-of-pressure coordinates. [Inspect the two cases](https://karekin.github.io/simtrail-robotics/static-weighing/) · [Weigh an assembly](docs/static-weighing.md)
+
 ### Check the printed part before plugging it in
 
 A left bracket and its mirrored right mate can have exactly the same width. Open the three-view drawing to check the part orientation, then look at the two independent caliper readings. The fictional left bracket measures **32.21 and 32.24 mm** against a **31.90–32.10 mm** band. After correction the same piece measures **32.01 and 32.02 mm**. Missing tolerances stay on the receipt alongside the raw readings. [Inspect the drawing](https://karekin.github.io/simtrail-robotics/dimensions/) · [Measure a gap at a named height](https://karekin.github.io/simtrail-robotics/mesh-section/) · [See the failed receipt](https://karekin.github.io/simtrail-robotics/dimensions/receiving-report.html) · [Run a receiving station](docs/dimensional-receiving.md)

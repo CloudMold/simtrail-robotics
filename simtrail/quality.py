@@ -25,6 +25,7 @@ INDEXED_KINDS = (
     "servo_identity",
     "endurance",
     "tool_contract",
+    "static_weighing",
 )
 IDENTITY = ("profile", "hardware_revision", "fixture_id", "fixture_revision", "stage")
 RUN_IDENTITY = ("unit_id", "run_id", "firmware")
@@ -74,6 +75,29 @@ def _validate_rule(rule):
             raise ValueError(f"{ident}: invalid evidence JSON pointer.")
         common = common | {"evidence_pointer"}
     kind = rule["kind"]
+    if kind == "static_weighing":
+        if (
+            not _exact_keys(
+                rule,
+                {
+                    "id",
+                    "kind",
+                    "label",
+                    "source",
+                    "basis",
+                    "criterion",
+                    "weighing_policy_sha256",
+                },
+            )
+            or rule["source"] not in ("hardware", "synthetic")
+            or rule["criterion"] not in ("mass_mg", "cop_x_um", "cop_y_um", "margin_um")
+            or not isinstance(rule["weighing_policy_sha256"], str)
+            or not re.fullmatch(r"[0-9a-f]{64}", rule["weighing_policy_sha256"])
+        ):
+            raise ValueError(
+                f"{ident}: pin a static weighing policy and one supported mass, horizontal coordinate or margin criterion."
+            )
+        return
     if kind == "tool_contract":
         if (
             not _exact_keys(
@@ -253,6 +277,13 @@ def validate_plan(plan):
         if ident in seen:
             raise ValueError(f"Duplicate quality check ID: {rule['id']}")
         seen.add(ident)
+    weighing = [r for r in checks if r["kind"] == "static_weighing"]
+    if len({r["weighing_policy_sha256"] for r in weighing}) > 1 or len(
+        {r["criterion"] for r in weighing}
+    ) != len(weighing):
+        raise ValueError(
+            "Select each quantity once under the same weighing policy for one acquisition."
+        )
     if sum(rule["kind"] == "servo_identity" for rule in checks) > 1:
         raise ValueError(
             "A station checks one isolated servo per capture. Compare separate receipts in a roster for bus assignments."
@@ -296,6 +327,8 @@ def template(plan):
 
 
 def _expected(rule):
+    if rule["kind"] == "static_weighing":
+        return f"Registered limits for {rule['criterion']} under the frozen static fixture and pose."
     if rule["kind"] == "tool_contract":
         return f"Complete frozen tool-contract suite and release policy {rule['tool_contract_policy_sha256']}"
     if rule["kind"] == "endurance":
@@ -389,6 +422,39 @@ def _check(rule, obs, run_id, attachment):
     if rule["kind"] == "numeric" and obs["unit"] != rule["unit"]:
         return row(
             "INCONCLUSIVE", "unit_mismatch", "The unit must match the plan exactly."
+        )
+    if rule["kind"] == "static_weighing" and attachment and attachment.get("weighing"):
+        provenance = "replayed_static_weighing"
+        tested = attachment["weighing"]
+        measured = {
+            k: tested[k]
+            for k in (
+                "criterion",
+                "criterion_result",
+                "recording_method",
+                "acquisition_id",
+                "height_observable",
+                "motion_evaluated",
+                "setups",
+                "frame_id",
+                "pose_id",
+                "payload_id",
+                "battery_id",
+            )
+        }
+        if attachment.get("status") != "VERIFIED":
+            provenance = "unqualified_static_weighing"
+            return row(
+                "INCONCLUSIVE",
+                "weighing_evidence_changed",
+                "Original readings are available. Restore the missing or changed qualification evidence before judging this quantity.",
+                measured,
+            )
+        return row(
+            tested["status"],
+            "static_weighing_criterion",
+            tested["criterion_result"]["reason"],
+            measured,
         )
     if not attachment or attachment.get("status") != "VERIFIED":
         if rule.get("evidence_schema") == MESH_SCHEMA and attachment:

@@ -344,6 +344,36 @@ def _apply_release_binding(plan, rows, configured):
             row.update(status="INCONCLUSIVE", reason="installed_release_mismatch")
 
 
+def _unreviewed_weighing(rows):
+    """Keep each selected quantity's verdict and count its acquisition just once."""
+    groups = {}
+    for row in rows:
+        weighing = (
+            row["evidence"].get("static_weighing")
+            if row["source"] == "hardware"
+            else None
+        )
+        if weighing and "registered_outcomes" in weighing:
+            key = (
+                weighing["station_policy_sha256"],
+                weighing["acquisition_id"],
+                weighing["raw_sha256"],
+            )
+            groups.setdefault(key, []).append(weighing)
+    unreviewed = set()
+    for members in groups.values():
+        registered = members[0]["registered_outcomes"]
+        selected = {member["criterion"] for member in members}
+        missing = {
+            name: status for name, status in registered.items() if name not in selected
+        }
+        if missing:
+            for member in members:
+                member["unreviewed_registered_criteria"] = dict(missing)
+            unreviewed.update(missing.values())
+    return unreviewed
+
+
 def _counts(rows):
     return {status: sum(r["status"] == status for r in rows) for status in STATUSES}
 
@@ -404,6 +434,11 @@ def evaluate(plan, *, stations, expected_plan_sha256):
     if plan["firmware"]["mode"] == "pending":
         reasons.append("firmware_pending")
     hardware = [r for r in required if r["source"] == "hardware"]
+    unreviewed = _unreviewed_weighing(hardware)
+    if unreviewed:
+        reasons.append("unreviewed_registered_weighing")
+    if "FAIL" in unreviewed:
+        reasons.append("unreviewed_weighing_failure")
     if not hardware:
         reasons.append("no_hardware_requirements")
     elif not any(r["scope"] == "unit" for r in hardware):
@@ -414,7 +449,11 @@ def evaluate(plan, *, stations, expected_plan_sha256):
             if plan.get("configuration_requirement_id")
             else "configuration_check_missing"
         )
-    if "required_failure" in reasons or "station_failure" in reasons:
+    if (
+        "required_failure" in reasons
+        or "station_failure" in reasons
+        or "FAIL" in unreviewed
+    ):
         status = "BLOCKED"
     elif not hardware and not counts["INCONCLUSIVE"]:
         status = "EVIDENCE_ONLY"
@@ -443,8 +482,11 @@ def evaluate(plan, *, stations, expected_plan_sha256):
         if status == "READY_FOR_HUMAN_REVIEW"
         else "BLOCKED"
         if plan["unit_id"]
-        and any(
-            r["status"] == "FAIL" or r["station_status"] == "FAIL" for r in hardware
+        and (
+            "FAIL" in unreviewed
+            or any(
+                r["status"] == "FAIL" or r["station_status"] == "FAIL" for r in hardware
+            )
         )
         else "HOLD",
         "disposition": "human_review_only",

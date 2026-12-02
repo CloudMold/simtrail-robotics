@@ -345,6 +345,39 @@ def _check_endurance_windows(current, previous):
                 )
 
 
+def _weighing_originals(report):
+    # A single placement may support separate mass and margin rows in this run.
+    # Calibration and approved fixture originals can be reused between runs.
+    originals = set()
+    for row in report["checks"]:
+        weighing = (
+            row.get("evidence", {}).get("weighing")
+            if row.get("category") == "static_weighing"
+            else None
+        )
+        if weighing and row["evidence"].get("status") == "VERIFIED":
+            originals.add(weighing["acquisition_id"])
+            originals.add(weighing["acquisition_sha256"])
+            originals.add(weighing["raw_sha256"])
+            originals.update(weighing["placement_sha256s"])
+            originals.update(weighing["placement_pixel_sha256s"])
+    return originals
+
+
+def _ensure_distinct_weighing(db, unit, source, report):
+    fresh = _weighing_originals(report)
+    if not fresh:
+        return
+    for row in db.execute(
+        "SELECT record_id,envelope FROM inspections WHERE unit_id=? AND source=?",
+        (unit, source),
+    ):
+        if fresh & _weighing_originals(_unpack(row)["report"]):
+            raise ValueError(
+                "This unit already has an inspection with this weighing acquisition or placement. Record fresh readings and placements."
+            )
+
+
 def _ensure_new_acquisition(db, parent, report):
     current = _batch_inputs(report)
     dimensional_originals = _dimensional_originals(report)
@@ -522,6 +555,7 @@ def save(
             raise ValueError(
                 "This run_id already has different evidence or a different parent."
             )
+        _ensure_distinct_weighing(db, unit, source, report)
         _ensure_distinct_endurance(db, source, _endurance_inputs(report))
         if servo is not None:
             _ensure_independent_servo(db, identity, servo)

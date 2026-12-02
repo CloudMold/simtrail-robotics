@@ -254,6 +254,7 @@ def evidence_options(rules):
         "deadlines": fields("observation_ms"),
         "batch_policies": fields("batch_policy_sha256"),
         "endurance_policies": fields("endurance_policy_sha256"),
+        "weighing_rules": {r["id"]: r for r in rules if r["kind"] == "static_weighing"},
         "tool_contract_policies": fields("tool_contract_policy_sha256"),
         "dimensional_rules": {r["id"]: r for r in rules if r["kind"] == "dimensional"},
         "servo_rules": {r["id"]: r for r in rules if r["kind"] == "servo_identity"},
@@ -751,6 +752,131 @@ def _tool_contract(root, ref, digest, capture, policy):
     return data
 
 
+def _weighing(root, ref, digest, capture, policy):
+    from .weighing_evidence import replay_weighing
+
+    report = replay_weighing(ref, expected_index_sha256=digest, evidence_root=root)
+    if report.get("evidence", {}).get("raw", {}).get("status") != "VERIFIED":
+        raise AttachmentError("weighing_raw_unverified")
+    if report["station_policy_sha256"] != policy:
+        raise AttachmentError("weighing_policy_mismatch")
+    fields = (
+        "profile",
+        "source",
+        "unit_id",
+        "hardware_revision",
+        "firmware",
+        "fixture_id",
+        "fixture_revision",
+        "run_id",
+    )
+    if any(report[k] != capture[k] for k in fields):
+        raise AttachmentError("weighing_capture_identity_mismatch")
+    if (
+        not report.get("raw_sha256")
+        or not report.get("acquisition_id")
+        or not report.get("recorded_at")
+        or datetime.fromisoformat(report["recorded_at"])
+        != datetime.fromisoformat(capture["recorded_at"])
+    ):
+        raise AttachmentError("weighing_acquisition_unverified")
+    return report
+
+
+def _weighing_quantity(report, criterion):
+    assessed = report["criteria"].get(criterion)
+    if assessed is None:
+        return None, "unregistered_weighing_criterion"
+    data = {
+        k: report[k]
+        for k in (
+            "source",
+            "unit_id",
+            "run_id",
+            "model",
+            "hardware_revision",
+            "configuration",
+            "firmware",
+            "fixture_id",
+            "fixture_revision",
+            "frame_id",
+            "pose_id",
+            "payload_id",
+            "battery_id",
+            "acquisition_id",
+            "acquisition_sha256",
+            "raw_sha256",
+            "recorded_at",
+            "registration_sha256",
+            "station_policy_sha256",
+            "placement_sha256s",
+            "placement_pixel_sha256s",
+            "recording_method",
+        )
+    }
+    views = []
+    for setup in report["setups"]:
+        measured = setup.get("report")
+        per_setup = (
+            measured.get("criteria", {}).get(criterion)
+            if isinstance(measured, dict)
+            else None
+        )
+        if not isinstance(per_setup, dict):
+            views.append(
+                {
+                    "setup_id": setup["setup_id"],
+                    "value": None,
+                    "interval": None,
+                    "status": "INCONCLUSIVE",
+                    "reason": "weighing_setup_unverified",
+                }
+            )
+            continue
+        if criterion == "mass_mg":
+            value = measured["mass"]["value_mg"]
+        elif criterion == "margin_um":
+            value = (measured.get("footprint") or {}).get("margin_um")
+        else:
+            value = measured["projection"][
+                "x_um" if criterion == "cop_x_um" else "y_um"
+            ]
+        views.append(
+            {
+                "setup_id": setup["setup_id"],
+                "value": value,
+                "interval": per_setup.get("interval"),
+                "calculation_status": per_setup["status"],
+                "reason": per_setup["reason"],
+                "setup_issues": setup.get("issues", []),
+            }
+        )
+    data.update(
+        height_observable=False,
+        motion_evaluated=False,
+        registered_outcomes={
+            k: {"status": v["status"], "physical_status": v["physical_status"]}
+            for k, v in report["criteria"].items()
+            if v["use"] == "required"
+        },
+        criterion=criterion,
+        criterion_result=assessed,
+        setups=views,
+        status=assessed["physical_status"]
+        if report["source"] == "hardware"
+        else assessed["status"],
+    )
+    if assessed.get("use") != "required":
+        data["status"] = "INCONCLUSIVE"
+        data["criterion_result"] = {
+            **assessed,
+            "reason": "reference_only_weighing_quantity",
+        }
+    if assessed.get("evidence_integrity", report["evidence_integrity"]) != "VERIFIED":
+        return data, "weighing_original_evidence_unverified"
+    return data, "matched"
+
+
 def _linked_result(
     replay, kind, root, ref, digest, observation, evidence, capture, policy
 ):
@@ -774,6 +900,7 @@ def verify_evidence(
     deadlines=None,
     batch_policies=None,
     endurance_policies=None,
+    weighing_rules=None,
     tool_contract_policies=None,
     dimensional_rules=None,
     servo_rules=None,
@@ -789,6 +916,7 @@ def verify_evidence(
     deadlines = deadlines or {}
     batch_policies = batch_policies or {}
     endurance_policies = endurance_policies or {}
+    weighing_rules = weighing_rules or {}
     tool_contract_policies = tool_contract_policies or {}
     dimensional_rules = dimensional_rules or {}
     servo_rules = servo_rules or {}
@@ -809,6 +937,19 @@ def verify_evidence(
                 root = candidate
         except (OSError, ValueError, RuntimeError):
             pass
+    # All selected quantities share one measurement; prevent mixing favorable
+    # rows from independently acquired weight and support observations.
+    weighing_refs = set()
+    for key in weighing_rules:
+        obs = observations.get(key)
+        link = obs.get("evidence") if isinstance(obs, dict) else None
+        if (
+            isinstance(link, dict)
+            and isinstance(link.get("ref"), str)
+            and isinstance(link.get("sha256"), str)
+        ):
+            weighing_refs.add((link["ref"], link["sha256"]))
+    weighing_cache = {}
     results = {}
     cache = {}
     replayed = {}
@@ -828,6 +969,7 @@ def verify_evidence(
         )
         batch = None
         endurance = None
+        weighing = None
         contract = None
         dimensions = None
         servo = None
@@ -876,6 +1018,32 @@ def verify_evidence(
                 capture,
                 tool_contract_policies[check_id],
             )
+        elif check_id in weighing_rules:
+            rule = weighing_rules[check_id]
+            if not _is_linked_observation(observation, evidence, capture):
+                reason = "invalid_weighing_observation"
+            elif len(weighing_refs) > 1:
+                reason = "mixed_weighing_acquisitions"
+            else:
+                key = ref, digest, rule["weighing_policy_sha256"]
+                if key not in weighing_cache:
+                    weighing_cache[key] = _linked_result(
+                        _weighing,
+                        "weighing",
+                        root,
+                        ref,
+                        digest,
+                        observation,
+                        evidence,
+                        capture,
+                        rule["weighing_policy_sha256"],
+                    )
+                replay, reason = weighing_cache[key]
+                if replay is not None:
+                    try:
+                        weighing, reason = _weighing_quantity(replay, rule["criterion"])
+                    except (TypeError, ValueError, KeyError, OverflowError):
+                        reason = "invalid_weighing_result"
         elif check_id in endurance_policies:
             endurance, reason = _linked_result(
                 _endurance,
@@ -970,6 +1138,14 @@ def verify_evidence(
                 "simtrail.tool-contract-evidence/1",
             ):
                 reason = "tool_contract_rule_required"
+            if reason == "matched" and schema in (
+                "simtrail.weighing-registration/1",
+                "simtrail.weighing-acquisition/1",
+                "simtrail.weighing-capture/1",
+                "simtrail.weighing-evidence/1",
+                "simtrail.weighing-report/1",
+            ):
+                reason = "weighing_rule_required"
             if reason == "matched" and check_id in pointers:
                 if json_error:
                     reason = json_error
@@ -1031,6 +1207,12 @@ def verify_evidence(
             if contract is not None:
                 results[check_id]["software_release"] = contract
                 results[check_id]["provenance"] = "replayed_tool_contract"
+        if check_id in weighing_rules:
+            results[check_id]["binding"] = "static_weighing_acquisition"
+            if weighing is not None:
+                results[check_id]["weighing"] = weighing
+                if reason == "matched":
+                    results[check_id]["provenance"] = "replayed_static_weighing"
         if check_id in endurance_policies:
             results[check_id]["binding"] = "endurance_acquisition"
             if endurance is not None:

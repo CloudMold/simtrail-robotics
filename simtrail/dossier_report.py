@@ -43,6 +43,18 @@ READINESS = {
     ),
 }
 REASONS = {
+    "unreviewed_registered_weighing": (
+        "同一称重登记仍有必检量未纳入完整复核，请检查已登记判据。",
+        "Required quantities from the same weighing registration still need explicit review.",
+    ),
+    "unreviewed_weighing_failure": (
+        "同一称重登记中，未选的必检量已实测超限。",
+        "An omitted required quantity in the same weighing registration has a verified failure.",
+    ),
+    "weighing_assembly_mismatch": (
+        "称重原件的单台、配置、固件或适用范围与整机不符。",
+        "The weighing receipt belongs to a different unit, configuration, firmware or scope.",
+    ),
     "software_release_unverified": (
         "发布成绩未能从原件复算。",
         "The software release score could not be verified from its originals.",
@@ -380,6 +392,10 @@ class Report:
                 "从软件发布原件和完整题集复算",
                 "Replayed from release artifacts and the complete tool-contract suite",
             ),
+            "replayed_static_weighing": tr(
+                "从秤表与实际摆位原件重算",
+                "Replayed original scale readings and placement evidence",
+            ),
             "replayed_isolated_servo": tr(
                 "重放隔离总线的原始舵机回包",
                 "Replayed the original isolated servo replies",
@@ -445,6 +461,46 @@ class Report:
                     ),
                 ]
             )
+        measure = evidence.get("static_weighing")
+        if isinstance(measure, dict):
+            rows.extend(
+                [
+                    (tr("静态测量项", "Static quantity"), measure["criterion"]),
+                    (
+                        tr("测量框架 / 摆姿", "Measurement frame / pose"),
+                        f"{measure['frame_id']} / {measure['pose_id']}",
+                    ),
+                    (
+                        tr("载荷 / 电池", "Payload / battery"),
+                        f"{measure['payload_id']} / {measure['battery_id']}",
+                    ),
+                    (
+                        tr("原始采集编号", "Original acquisition ID"),
+                        measure["acquisition_id"],
+                    ),
+                    (tr("摆位数", "Number of placements"), len(measure["setups"])),
+                    (
+                        tr("结论范围", "Finding scope"),
+                        tr(
+                            "静态竖向载荷与水平投影。重心高度和动态稳定性另行测量。",
+                            "Static vertical loads and horizontal projection. Height and dynamic stability require separate measurements.",
+                        ),
+                    ),
+                ]
+            )
+            missing = measure.get("unreviewed_registered_criteria")
+            if missing:
+                rows.append(
+                    (
+                        tr(
+                            "同一采集仍未覆盖的必检量",
+                            "Unreviewed required quantities in this acquisition",
+                        ),
+                        ", ".join(
+                            f"{name} ({status})" for name, status in missing.items()
+                        ),
+                    )
+                )
         run = evidence.get("endurance")
         if isinstance(run, dict):
             rows.extend(

@@ -502,6 +502,53 @@ def _review(plan, req, location, loaded, cache):
             ):
                 result["reason"] = "software_release_mismatch"
                 return result
+        if (
+            current.get("category") == "static_weighing"
+            and ev.get("status") == "VERIFIED"
+            and isinstance(ev.get("weighing"), dict)
+        ):
+            weighing = ev["weighing"]
+            result["static_weighing"] = {
+                k: weighing[k]
+                for k in (
+                    "model",
+                    "configuration",
+                    "firmware",
+                    "frame_id",
+                    "pose_id",
+                    "payload_id",
+                    "battery_id",
+                    "acquisition_id",
+                    "raw_sha256",
+                    "station_policy_sha256",
+                    "criterion",
+                    "criterion_result",
+                    "setups",
+                )
+            }
+            if req["source"] == "hardware":
+                incompatible = [
+                    k
+                    for k in ("unit_id", "model", "configuration", "hardware_revision")
+                    if weighing[k] != plan[k]
+                ]
+                if (
+                    plan["firmware"]["mode"] != "exact"
+                    or weighing["firmware"] != plan["firmware"]["value"]
+                ):
+                    incompatible.append("firmware")
+                if req["scope"] != "unit":
+                    incompatible.append("scope")
+                if incompatible:
+                    result.update(
+                        reason="weighing_assembly_mismatch", mismatches=incompatible
+                    )
+                    return result
+                if agrees and not earlier_conflict:
+                    result["static_weighing"]["registered_outcomes"] = {
+                        k: v["physical_status"]
+                        for k, v in weighing["registered_outcomes"].items()
+                    }
         if current.get("category") == "endurance" and isinstance(
             ev.get("endurance"), dict
         ):

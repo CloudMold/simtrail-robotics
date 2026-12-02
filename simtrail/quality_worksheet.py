@@ -42,6 +42,12 @@ def _check(rule, number, trace):
             "<span class='write'>发布身份摘要 / Release identity digest<i class='line'></i></span>",
             "<span class='write'>原始答卷和工具契约索引 / Tool contract evidence index<i class='line'></i></span>",
         ]
+    elif rule["kind"] == "static_weighing":
+        parts += [
+            f"<p>静态测量 / Static quantity · <code>{escape(rule['criterion'])}</code></p>",
+            f"<p>批准的秤位和判据 / Weighing policy · <code>{rule['weighing_policy_sha256']}</code></p>",
+            "<span class='write'>同一次称重、原始秤表和摆位照片 / Shared run, original readings and setup images<i class='line'></i></span>",
+        ]
     elif rule["kind"] == "endurance":
         parts += [
             f"<p>冻结的连续运行策略 / Endurance policy · <code>{rule['endurance_policy_sha256']}</code></p>",

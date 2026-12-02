@@ -52,6 +52,10 @@ uv run --locked --python 3.11 simtrail serve --plan examples/private-station/pla
 
 工位分别读取每只 XL330 的型号、固件和地址。型号 1190 和 1200 可以区分两款相似的来料。即使每只都符合自己的选型要求，合到同一段线束时，主地址仍然可能冲突。公开样例还可查看无应答和回包损坏时保留的原始记录。[看双件对照](https://karekin.github.io/simtrail-robotics/servo/) · [现场只读采集说明](servo-receiving.md)
 
+### 同样重，受力位置也一样吗？
+
+两组虚构装配的净重都是 **720 g**，偏载却让水平合力移位，足底名义边界余量从 **17 mm** 降到 **7 mm**。报告保留各秤去皮、加载、卸载复零的读数，以及每次摆位的误差范围。另有一份公开测力板记录，可逐帧重算 6,000 个压力中心坐标。[看称重对照](https://karekin.github.io/simtrail-robotics/static-weighing/) · [工作单与操作方法](static-weighing.md)
+
 ### 上电前，先检查送来的打印件
 
 左右镜像件可以一样宽。收件员可用三视图认方向，再用卡尺重新摆位测两遍。公开夹块样例的允许范围为 **31.90–32.10 mm**，修前两次量到 **32.21、32.24 mm**，修后量到 **32.01、32.02 mm**，可按单件编号回看两份记录。未批准公差时，工位保留所有读数并提示待判。[看三视图](https://karekin.github.io/simtrail-robotics/dimensions/) · [看指定高度的截面间距](https://karekin.github.io/simtrail-robotics/mesh-section/) · [看超差报告](https://karekin.github.io/simtrail-robotics/dimensions/receiving-report.html) · [收件操作](dimensional-receiving.md)
