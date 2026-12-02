@@ -64,6 +64,15 @@ const text = {
     expected: "预期",
     measured: "实测",
     reader_batch_incomplete: "已核验所提交的证据。请补齐下方列出的试次或判读。若需再次采集，请另行登记新批次。",
+    "software-release": "软件发布版本",
+    releaseIdentity: "软件发布身份摘要", releaseHistory: "发布版本历史", releaseChecker: "评分器", releaseRule: "评分规则版本",
+    release_artifact_missing: "缺少独立的发布原件。现有答卷计数可供复核。",
+    tool_contract_incomplete_suite: "完整登记题集仍有待证项。请使用本版本的原始应答完成复核。",
+    releaseScopeNote: "本记录属于此软件发布。整机交审还需实际设备的部署回读和硬件验收结果。",
+    tool_contract_criterion: "已重放登记题集，逐题核对发布版本的原始工具调用。",
+    replayed_tool_contract: "从原始答卷与工具目录复算",
+    contractVersion: "测试软件版本", contractModel: "推理模型修订", contractSuite: "登记题集",
+    contractCounts: "规则通过 / 总题数", contractGaps: "不符合 / 待证", contractThreshold: "预定通过门槛", contractCatalogue: "工具目录 SHA-256",
     endurance_criterion: "已按登记的运行时窗、采样证据和通道条件重算。",
     replayed_endurance_trace: "重放该设备的原始耐久遥测",
     enduranceCoverage: "有效覆盖 / 计划时长", enduranceComplete: "连续覆盖已证实", endurancePartial: "连续覆盖不足",
@@ -226,6 +235,15 @@ const text = {
     expected: "Expected",
     measured: "Measured",
     reader_batch_incomplete: "The submitted evidence has been verified. Complete the listed trials or readings. Register a fresh run if recording again.",
+    "software-release": "Software release",
+    releaseIdentity: "Software release identity digest", releaseHistory: "Release history", releaseChecker: "Scorer", releaseRule: "Scoring rule version",
+    release_artifact_missing: "Supply the independent release artifact. Submitted response counts remain available.",
+    tool_contract_incomplete_suite: "The registered suite has inconclusive cases. Verify this release's original responses.",
+    releaseScopeNote: "This record applies to the software release. Unit review requires the actual deployment readback and hardware inspections.",
+    tool_contract_criterion: "Replayed the complete registered suite against the release's original tool calls.",
+    replayed_tool_contract: "Recomputed from original responses and tool catalogue",
+    contractVersion: "Tested software version", contractModel: "Inference model revision", contractSuite: "Registered suite",
+    contractCounts: "Structurally valid / registered cases", contractGaps: "Invalid / inconclusive", contractThreshold: "Registered threshold", contractCatalogue: "Catalogue SHA-256",
     endurance_criterion: "Replayed the registered time window, telemetry and channel conditions.",
     replayed_endurance_trace: "Replayed this unit's original endurance telemetry",
     enduranceCoverage: "Covered / required duration", enduranceComplete: "Continuous coverage established", endurancePartial: "Continuous coverage incomplete",
@@ -410,6 +428,11 @@ function setupView() {
 function drawPlan() {
   if (!state.plan) return;
   const p = state.plan;
+  const release = p.checks[0]?.source === "software-release";
+  if (release) {
+    document.querySelector('#history-section [data-i="history"]').textContent = t("releaseHistory");
+    document.querySelector('#history-section [data-i="serial"]').textContent = t("releaseIdentity");
+  }
   facts(
     $("plan-facts"),
     [
@@ -419,8 +442,8 @@ function drawPlan() {
       "fixture_id",
       "fixture_revision",
       "recipe_sha256",
-    ].map((k) => [
-      t(k),
+    ].filter((k) => !(release && k === "hardware_revision")).map((k) => [
+      t(release ? ({fixture_id: "releaseChecker", fixture_revision: "releaseRule"}[k] || k) : k),
       k === "recipe_sha256" ? state.template.plan_sha256 : p[k],
     ]),
   );
@@ -438,10 +461,10 @@ function drawInput() {
   $("capture-facts").hidden = !c;
   if (c)
     facts($("capture-facts"), [
-      [t("serial"), c.unit_id],
+      [t(c.source === "software-release" ? "releaseIdentity" : "serial"), c.unit_id],
       [t("source"), t(c.source || "missing")],
       [t("run_id"), c.run_id],
-      [t("firmware"), c.firmware],
+      [t(c.source === "software-release" ? "contractVersion" : "firmware"), c.firmware],
       [t("recorded_at"), c.recorded_at],
     ]);
   const can = !!(state.plan && c && !state.busy);
@@ -493,6 +516,14 @@ function drawDimensionalAxes(detail, measurement) {
 
 function measurementFacts(check) {
   const m = check.measured;
+  if (check.category === "tool_contract" && isObject(m))
+    return [
+      [t("contractVersion"), m.software_version], [t("contractModel"), m.model_revision],
+      [t("contractSuite"), m.suite_id], [t("contractCounts"), `${m.valid_cases} / ${m.expected_cases}`],
+      [t("contractGaps"), `${m.invalid_cases} / ${m.inconclusive_cases}`],
+      [t("contractThreshold"), `${m.threshold.numerator} / ${m.threshold.denominator}`],
+      [t("contractCatalogue"), m.catalogue_sha256],
+    ];
   if (check.category === "endurance" && isObject(m)) {
     const seconds = (ns) => ns == null ? t("missing") : (ns / 1e9).toLocaleString(state.lang, {maximumFractionDigits: 6}) + " s";
     const reading = (n) => Number.isSafeInteger(n) ? String(n) : n == null ? t("missing") : t("enduranceExactValue");
@@ -580,9 +611,9 @@ function drawReport() {
     .join(" · ");
   banner.append(el("small", "  " + count));
   const metadata = [
-    [t("serial"), report.unit_id],
+    [t(report.source === "software-release" ? "releaseIdentity" : "serial"), report.unit_id],
     [t("run_id"), report.run_id],
-    [t("firmware"), report.firmware],
+    [t(report.source === "software-release" ? "contractVersion" : "firmware"), report.firmware],
     [t("recorded_at"), report.recorded_at],
     [t("source"), t(report.source || "missing")],
     [t("recipe_sha256"), report.recipe_sha256],
@@ -672,7 +703,7 @@ function drawReport() {
     }
     items.append(detail);
   }
-  items.append(el("p", t("sourceNote")));
+  items.append(el("p", t(report.source === "software-release" ? "releaseScopeNote" : "sourceNote")));
 }
 function drawHistory() {
   const rows = state.history;
