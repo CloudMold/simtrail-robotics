@@ -1,6 +1,6 @@
 # From the first power-on to the repair bench
 
-[Open the first-boot card](https://cloudmold.github.io/simtrail-robotics/checkup/) · [Inspection recipe and units](inspection-recipe.md) · [Read-only servo acquisition](inspection-capture.md)
+[Open the first-boot card](https://karekin.github.io/simtrail-robotics/checkup/) · [Inspection recipe and units](inspection-recipe.md) · [Read-only servo acquisition](inspection-capture.md)
 
 Open Duck’s own pre-policy checklist asks for joint positions/offsets, IMU orientation and foot switches. SimTrail turns those three checks into a local evidence record for a supported 14-actuator Mini V2 fixture profile. The rules classify signals; they cannot infer that a specific component must be replaced. The public captures are fictional and are clearly labeled **synthetic**. [Pinned upstream checklist](https://github.com/apirrone/Open_Duck_Mini_Runtime/blob/1d6ccf61859c3ff3f06a2d26e1456ad1404cdbce/checklist.md)
 

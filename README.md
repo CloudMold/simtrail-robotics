@@ -2,14 +2,14 @@
 
 **Your robot duck is assembled. Is the right knee really at zero, is the IMU facing the right way, and do both foot switches respond?** SimTrail turns those three questions into a serial-numbered inspection card with expected readings, observed values, actions to try and a comparable retest.
 
-[**Open the first-boot card →**](https://cloudmold.github.io/simtrail-robotics/checkup/) · [中文](docs/README.zh-CN.md) · [Bench and factory pilot guide](docs/first-boot-pilot.md) · [Blank capture form](simtrail/web/checkup/template.json)
+[**Open the first-boot card →**](https://karekin.github.io/simtrail-robotics/checkup/) · [中文](docs/README.zh-CN.md) · [Bench and factory pilot guide](docs/first-boot-pilot.md) · [Blank capture form](simtrail/web/checkup/template.json)
 
 Try the fictional unit **DUCK-DEMO-002**. Its right knee reads **+8.01°** at the independent neutral reference. Two IMU poses and two switch states also fail. Open its retest: all five findings cleared, with the other 16 checks still passing. A separate incomplete example shows how the station handles a missing pose instead of assuming it passed. The samples validate the software workflow; no physical production performance is claimed.
 
 **For a builder**, the card explains what to check next. **For support**, raw evidence, firmware, jig and immutable retest links live in one local SQLite history. **For a manufacturer**, first-pass results can be compared with existing manual inspection in shadow mode before the station has authority to release units. The pilot recipe covers static joint position and signed travel, accelerometer orientation and switch states. Dynamic load, endurance and functional safety need their own validation. [Origin of the checklist](https://github.com/apirrone/Open_Duck_Mini_Runtime/blob/1d6ccf61859c3ff3f06a2d26e1456ad1404cdbce/checklist.md) · [Measurement contract](docs/inspection-recipe.md)
 
 ```sh
-git clone https://github.com/CloudMold/simtrail-robotics.git
+git clone https://github.com/karekin/simtrail-robotics.git
 cd simtrail-robotics
 uv run --locked --python 3.11 simtrail serve
 ```
@@ -20,7 +20,7 @@ Open **http://127.0.0.1:8765/checkup/**. A compatible station can use a read-onl
 
 **A robot duck stumbles. Is its balance sensor late, are its motors slow, or is the floor slippery? You get three experiments before you have to answer.**
 
-[**Open a blind case →**](https://cloudmold.github.io/simtrail-robotics/detective/) · [中文](docs/README.zh-CN.md) · [Protocol and reproduction](docs/fault-investigation.md) · [Race the duck](https://cloudmold.github.io/simtrail-robotics/duck/)
+[**Open a blind case →**](https://karekin.github.io/simtrail-robotics/detective/) · [中文](docs/README.zh-CN.md) · [Protocol and reproduction](docs/fault-investigation.md) · [Race the duck](https://karekin.github.io/simtrail-robotics/duck/)
 
 SimTrail runs a frozen public walking policy in MuJoCo, privately injects a fault for each trial, and lets a diagnosis algorithm choose which movement to try next. A movement reveals ten signal summaries from sensors and issued commands. Evidence can support a fault, a healthy diagnosis, or an abstention. After the verdict, the viewer reveals the injected settings. Every published observation can be regenerated from public inputs.
 
@@ -32,9 +32,9 @@ The next test asks whether a diagnosis helps the robot walk. On new eight-second
 
 ## The controller under investigation
 
-The earlier sprint experiment measures how the frozen compensation changes the duck's walking performance. [Open the one-metre sprint](https://cloudmold.github.io/simtrail-robotics/duck/) · [Run it on CPU](#quick-start)
+The earlier sprint experiment measures how the frozen compensation changes the duck's walking performance. [Open the one-metre sprint](https://karekin.github.io/simtrail-robotics/duck/) · [Run it on CPU](#quick-start)
 
-[![Measured robot duck sprint on a shared ruler. The enhanced controller reaches one metre at 6.32 s. The original falls at 5 s.](docs/images/duck-speed.gif)](https://cloudmold.github.io/simtrail-robotics/duck/)
+[![Measured robot duck sprint on a shared ruler. The enhanced controller reaches one metre at 6.32 s. The original falls at 5 s.](docs/images/duck-speed.gif)](https://karekin.github.io/simtrail-robotics/duck/)
 
 Give Open Duck Mini V2 a **0.15 m/s** forward command. At five simulated seconds the original controller falls after travelling **0.506 m**. At that same instant the enhanced duck has covered **0.784 m**. It reaches one metre at **6.32 s** and finishes eight seconds at **1.279 m**.
 
@@ -52,10 +52,10 @@ Both ducks use the same public neural gait, motor limits, ground and delayed gyr
 
 ## Quick start
 
-The [public lab](https://cloudmold.github.io/simtrail-robotics/detective/) works in a browser. To check the diagnoses locally with Git and [uv](https://docs.astral.sh/uv/getting-started/installation/):
+The [public lab](https://karekin.github.io/simtrail-robotics/detective/) works in a browser. To check the diagnoses locally with Git and [uv](https://docs.astral.sh/uv/getting-started/installation/):
 
 ```sh
-git clone https://github.com/CloudMold/simtrail-robotics.git
+git clone https://github.com/karekin/simtrail-robotics.git
 cd simtrail-robotics
 uv run --locked --python 3.11 python -m simtrail.fault_bench --from-observations simtrail/web/detective/observations.json --verify simtrail/web/detective/benchmark.json
 ```
@@ -64,8 +64,8 @@ To regenerate the physical observations as well, omit `--from-observations …` 
 
 ## Explore and contribute
 
-- [Eight-frame delay experiment](https://cloudmold.github.io/simtrail-robotics/duck/delay.html) · Isolate the effect of changing sensor delay using the original gait.
-- [Navigation regression report](https://cloudmold.github.io/simtrail-robotics/regression/) · Compare revisions on the same simulated mission.
-- [Contributing](docs/CONTRIBUTING.md) · Share the input revision, user command, delay and full timing record with a new challenge. [Issues](https://github.com/CloudMold/simtrail-robotics/issues) · [Releases](https://github.com/CloudMold/simtrail-robotics/releases)
+- [Eight-frame delay experiment](https://karekin.github.io/simtrail-robotics/duck/delay.html) · Isolate the effect of changing sensor delay using the original gait.
+- [Navigation regression report](https://karekin.github.io/simtrail-robotics/regression/) · Compare revisions on the same simulated mission.
+- [Contributing](docs/CONTRIBUTING.md) · Share the input revision, user command, delay and full timing record with a new challenge. [Issues](https://github.com/karekin/simtrail-robotics/issues) · [Releases](https://github.com/karekin/simtrail-robotics/releases)
 
 SimTrail code and original telemetry illustrations use **Apache-2.0**. Open Duck Mini and the upstream walking policy are the work of Antoine Pirrone and contributors. Upstream physics and policy files are fetched separately and retain their own terms. [License](LICENSE) · [Notices](NOTICE) · [Asset sources](docs/duck-delay.md#public-inputs)

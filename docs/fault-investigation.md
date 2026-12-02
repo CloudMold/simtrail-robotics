@@ -24,7 +24,7 @@ Twenty-four labeled cases teach the diagnostician what measurements look like. S
 | Active expected information gain | 22 | 1 | 9 | 2.31 |
 | Uniform random order | 21.30 | 0.57 | 10.13 | 2.44 |
 
-Active probing slightly reduced requested observations; the strong fixed schedule classified one more case correctly. The active method identified 8/8 healthy cases, 8/8 IMU delays, 5/8 actuator delays and 1/8 low-friction cases. One slippery case was called healthy. On compound cases it abstained six times and returned an incomplete single cause twice. A high model score is not a calibrated hardware failure probability. [Interactive cases](https://cloudmold.github.io/simtrail-robotics/detective/) · [Measurement tables and scoring details](../benchmarks/faults/README.md)
+Active probing slightly reduced requested observations; the strong fixed schedule classified one more case correctly. The active method identified 8/8 healthy cases, 8/8 IMU delays, 5/8 actuator delays and 1/8 low-friction cases. One slippery case was called healthy. On compound cases it abstained six times and returned an incomplete single cause twice. A high model score is not a calibrated hardware failure probability. [Interactive cases](https://karekin.github.io/simtrail-robotics/detective/) · [Measurement tables and scoring details](../benchmarks/faults/README.md)
 
 ## Was the prescribed intervention useful?
 

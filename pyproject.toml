@@ -22,8 +22,8 @@ hardware = ["pyserial>=3.5,<4"]
 simtrail = "simtrail.cli:main"
 
 [project.urls]
-Source = "https://github.com/CloudMold/simtrail-robotics"
-Demo = "https://cloudmold.github.io/simtrail-robotics/"
+Source = "https://github.com/karekin/simtrail-robotics"
+Demo = "https://karekin.github.io/simtrail-robotics/"
 
 [tool.hatch.build.targets.wheel]
 packages = ["simtrail"]

@@ -1,6 +1,6 @@
 # One metre, on the clock
 
-[Watch the sprint](https://cloudmold.github.io/simtrail-robotics/duck/) · [All outcomes and telemetry](../simtrail/web/duck/fast.json) · [The original sensor-delay experiment](duck-delay.md)
+[Watch the sprint](https://karekin.github.io/simtrail-robotics/duck/) · [All outcomes and telemetry](../simtrail/web/duck/fast.json) · [The original sensor-delay experiment](duck-delay.md)
 
 Can a biped start moving sooner **and** make faster forward progress while the feedback remains late? We kept the public walking actor, 50 Hz control, motor limits, flat floor, initial pose and fall criteria from the original experiment. Each pair gets the same user request and gyro/accelerometer delay. The candidate changes how it estimates balance and how it delivers a launch request to the actor.
 

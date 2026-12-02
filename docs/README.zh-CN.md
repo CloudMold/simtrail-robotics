@@ -2,7 +2,7 @@
 
 **装好机器鸭，右膝看起来是直的，编码器也真的读到零了吗？** 首启体检把关节、IMU 安装朝向和足底开关逐项核对，告诉你哪个部件异常、证据是什么、下一步查哪里，修完后再用同一套标准复测。
 
-[**打开机器鸭首启体检单 →**](https://cloudmold.github.io/simtrail-robotics/checkup/) · [English](../README.md) · [工位试点说明](first-boot-pilot.md) · [空白采集模板](../simtrail/web/checkup/template.json)
+[**打开机器鸭首启体检单 →**](https://karekin.github.io/simtrail-robotics/checkup/) · [English](../README.md) · [工位试点说明](first-boot-pilot.md) · [空白采集模板](../simtrail/web/checkup/template.json)
 
 先看合成样机 **DUCK-DEMO-002**。在独立机械零位，右膝测得 **+8.01°**。另外两个 IMU 摆位、两个足底开关状态也与治具参考不符。切到复测页，可以看到这五项恢复，原来通过的 16 项依然通过。另一台示例缺少三个测量项，体检单明确要求补采。
 
@@ -15,7 +15,7 @@
 本版依据 Open Duck 作者公开的上电检查清单编写工程试点配方。展示记录是合成数据；串口只读路径经过软件和伪终端验证，真实设备兼容性、容差、节拍和质量表现需要现场验证。[上游清单](https://github.com/apirrone/Open_Duck_Mini_Runtime/blob/1d6ccf61859c3ff3f06a2d26e1456ad1404cdbce/checklist.md) · [规则、单位与限制](inspection-recipe.md)
 
 ```sh
-git clone https://github.com/CloudMold/simtrail-robotics.git
+git clone https://github.com/karekin/simtrail-robotics.git
 cd simtrail-robotics
 uv run --locked --python 3.11 simtrail serve
 ```
@@ -26,7 +26,7 @@ uv run --locked --python 3.11 simtrail serve
 
 **机器鸭走不稳，到底是平衡传感器慢了、电机指令堵了，还是脚下太滑？你最多能让它做三个动作，然后决定要不要下结论。**
 
-[**打开一个匿名案例 →**](https://cloudmold.github.io/simtrail-robotics/detective/) · [English](../README.md) · [实验协议与复现方法](fault-investigation.md) · [看一米冲刺](https://cloudmold.github.io/simtrail-robotics/duck/)
+[**打开一个匿名案例 →**](https://karekin.github.io/simtrail-robotics/detective/) · [English](../README.md) · [实验协议与复现方法](fault-investigation.md) · [看一米冲刺](https://karekin.github.io/simtrail-robotics/duck/)
 
 我们在 MuJoCo 里给使用公开步态的机器鸭注入故障。排障程序先选动作，再看这次动作的传感器和命令摘要，然后决定要继续试、作出判断，还是回答「证据不足」。看完证据可以揭晓实验设置。整个流程可从公开输入重新生成。
 
@@ -38,9 +38,9 @@ uv run --locked --python 3.11 simtrail serve
 
 ## 这次排障用到的控制器
 
-上一版的一米冲刺可以直接观察惯性观测补偿怎样影响机器鸭的真实仿真步态。[进入同场竞速](https://cloudmold.github.io/simtrail-robotics/duck/) · [本地复现](#自己跑一次)
+上一版的一米冲刺可以直接观察惯性观测补偿怎样影响机器鸭的真实仿真步态。[进入同场竞速](https://karekin.github.io/simtrail-robotics/duck/) · [本地复现](#自己跑一次)
 
-[![两只仿真机器鸭在同一把米尺上起跑。增强版在6.32秒时过一米线，原版在第5秒摔倒。](images/duck-speed.gif)](https://cloudmold.github.io/simtrail-robotics/duck/)
+[![两只仿真机器鸭在同一把米尺上起跑。增强版在6.32秒时过一米线，原版在第5秒摔倒。](images/duck-speed.gif)](https://karekin.github.io/simtrail-robotics/duck/)
 
 给 Open Duck Mini V2 下达 **0.15 米/秒**的前进指令。第 5 秒，原版走了 **0.506 米**，触发跌倒判据；增强版在相同时刻已经走了 **0.784 米**。它在 **6.32 秒**冲过一米线，8 秒结束时前进了 **1.279 米**。
 
@@ -58,16 +58,16 @@ uv run --locked --python 3.11 simtrail serve
 
 ## 自己跑一次
 
-[在线盲诊室](https://cloudmold.github.io/simtrail-robotics/detective/)可以直接玩。有 Git 和 [uv](https://docs.astral.sh/uv/getting-started/installation/) 的电脑可以复核同一套诊断：
+[在线盲诊室](https://karekin.github.io/simtrail-robotics/detective/)可以直接玩。有 Git 和 [uv](https://docs.astral.sh/uv/getting-started/installation/) 的电脑可以复核同一套诊断：
 
 ```sh
-git clone https://github.com/CloudMold/simtrail-robotics.git
+git clone https://github.com/karekin/simtrail-robotics.git
 cd simtrail-robotics
 uv run --locked --python 3.11 python -m simtrail.fault_bench --from-observations simtrail/web/detective/observations.json --verify simtrail/web/detective/benchmark.json
 ```
 
 上面只重算诊断。要从公开机体、权重和物理引擎重造全部观测，在 `uv run` 加上 `--extra duck`，并去掉 `--from-observations` 及其路径。要复跑冲刺实验，执行 `uv run --locked --python 3.11 --extra duck python -m simtrail.duck_race --verify`。[完整命令、盲测和修复验证协议](fault-investigation.md#reproduce)
 
-[原版传感器延迟实验](https://cloudmold.github.io/simtrail-robotics/duck/delay.html) · [导航回归工具](https://cloudmold.github.io/simtrail-robotics/regression/) · [参与贡献](CONTRIBUTING.md) · [报告问题](https://github.com/CloudMold/simtrail-robotics/issues)
+[原版传感器延迟实验](https://karekin.github.io/simtrail-robotics/duck/delay.html) · [导航回归工具](https://karekin.github.io/simtrail-robotics/regression/) · [参与贡献](CONTRIBUTING.md) · [报告问题](https://github.com/karekin/simtrail-robotics/issues)
 
 SimTrail 的代码和原创遥测动图采用 **Apache-2.0**。Open Duck Mini 与公开步态来自 Antoine Pirrone 和上游贡献者；物理模型及策略文件仍按固定上游版本下载。[许可证](../LICENSE) · [声明](../NOTICE) · [模型来源](duck-delay.md#public-inputs)

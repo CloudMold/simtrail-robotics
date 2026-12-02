@@ -1,6 +1,6 @@
 # Open Duck Mini V2: eight frames of delayed balance feedback
 
-[Play the original delay challenge](https://cloudmold.github.io/simtrail-robotics/duck/delay.html) · [Raw JSON](../simtrail/web/duck/trial.json) · [Experiment code](../simtrail/duck.py)
+[Play the original delay challenge](https://karekin.github.io/simtrail-robotics/duck/delay.html) · [Raw JSON](../simtrail/web/duck/trial.json) · [Experiment code](../simtrail/duck.py)
 
 ## Question and design
 

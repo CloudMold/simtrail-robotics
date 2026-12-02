@@ -14,7 +14,7 @@ uv run simtrail suite capture "$work/runs/suite.json" --from-records "$work/runs
 uv run simtrail suite compare "$work/baseline" "$work/candidate" --out "$work/report"
 ```
 
-Open `$work/report/index.html` directly in a browser. Select the case and jump to the baseline stop time. The JSON summary and both source records are packaged alongside the offline HTML. Swap the two capture directories and choose a fresh report directory to see a known regression return **1**. The public negative control compares the working warehouse revision against its older revision: the rover loses its goal and hits the shelf. [Open the intentionally failing comparison](https://cloudmold.github.io/simtrail-robotics/regression/blocked/)
+Open `$work/report/index.html` directly in a browser. Select the case and jump to the baseline stop time. The JSON summary and both source records are packaged alongside the offline HTML. Swap the two capture directories and choose a fresh report directory to see a known regression return **1**. The public negative control compares the working warehouse revision against its older revision: the rover loses its goal and hits the shelf. [Open the intentionally failing comparison](https://karekin.github.io/simtrail-robotics/regression/blocked/)
 
 To run your own implementation, pass its Python function to `run_custom_mission`. It receives a `PlanningRequest` containing the measured pose, current goal, body radius and world snapshot, and returns a sequence of XY waypoints in metres. SimTrail drives the simulated body and records what happened. Run the same wrapper from each trusted checkout, record the Git revision and configuration you used, and pass its exported files to `suite capture --from-records`. Reviewing a recording does not import the author's Python code. [Two runnable planner revisions](../examples/custom_planner.py) · [Python interface](../simtrail/integration.py)
 
@@ -22,7 +22,7 @@ To run your own implementation, pass its Python function to `run_custom_mission`
 
 We also ran the unmodified A* example from PythonRobotics through the released 0.2.0 wheel. The input map, goal, 10 cm grid and upstream source revision stay the same. The baseline supplies the body's planning radius to A*. The candidate supplies zero, as if the robot were a point. For the compact rover, the footprint-aware configuration reached the blue station in 21.46 simulated seconds with zero contacts. The point configuration hit the shelf at 4.44 s. The wide rover shows the same change from arrival at 22.96 s to contact at 4.22 s.
 
-This reproduces a configuration error introduced by the caller. It is an integration test of a public planner in SimTrail's simulated arena, not a defect report about PythonRobotics or evidence of customer adoption. The adapter loads an explicitly supplied, pinned local source file. The core package has no PythonRobotics dependency. [Run the adapter](../examples/pythonrobotics_regression.py) · [Pinned upstream A* source](https://github.com/AtsushiSakai/PythonRobotics/blob/ef64608ceb0012f2a0b3d532fddc80243e807cfa/PathPlanning/AStar/a_star.py) · [Open both measured failures](https://cloudmold.github.io/simtrail-robotics/regression/pythonrobotics/)
+This reproduces a configuration error introduced by the caller. It is an integration test of a public planner in SimTrail's simulated arena, not a defect report about PythonRobotics or evidence of customer adoption. The adapter loads an explicitly supplied, pinned local source file. The core package has no PythonRobotics dependency. [Run the adapter](../examples/pythonrobotics_regression.py) · [Pinned upstream A* source](https://github.com/AtsushiSakai/PythonRobotics/blob/ef64608ceb0012f2a0b3d532fddc80243e807cfa/PathPlanning/AStar/a_star.py) · [Open both measured failures](https://karekin.github.io/simtrail-robotics/regression/pythonrobotics/)
 
 ## Use the gate in CI
 
@@ -34,7 +34,7 @@ The gate checks task completion, number of goals reached, increased contact coun
 
 ## Release evidence
 
-[Interactive seed-7 report](https://cloudmold.github.io/simtrail-robotics/regression/) · [Per-case outcomes and fingerprints](../benchmarks/clearance/results.json) · [Full release evidence ZIP](https://github.com/CloudMold/simtrail-robotics/releases/download/v0.2.0/simtrail-clearance-evidence-v0.2.0.zip) · [Case matrices](../benchmarks/clearance/)
+[Interactive seed-7 report](https://karekin.github.io/simtrail-robotics/regression/) · [Per-case outcomes and fingerprints](../benchmarks/clearance/results.json) · [Full release evidence ZIP](https://github.com/karekin/simtrail-robotics/releases/download/v0.2.0/simtrail-clearance-evidence-v0.2.0.zip) · [Case matrices](../benchmarks/clearance/)
 
 The baseline uses the original v0.1.0 source and `qlearn`. The candidate changes follow-up steering only through the opt-in `qlearn-tracked` option. Both use the same learning algorithm, robot, weights, obstacle geometry, and 0.16 m arrival criterion. Physical contacts and falls still terminate the trial.
 
