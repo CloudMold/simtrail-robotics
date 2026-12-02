@@ -9,3 +9,6 @@ dist/
 .DS_Store
 run.json
 *.local.json
+
+# User-selected station plans, physical records and raw evidence stay local.
+.local-station/

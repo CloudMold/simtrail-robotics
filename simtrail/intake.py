@@ -7,6 +7,7 @@ from pathlib import Path
 import sqlite3
 import sys
 
+from . import quality
 from .inspection import evaluate
 from .intake_store import history, save, show
 
@@ -49,8 +50,20 @@ def read_input(path):
 
 def configure(parser):
     commands = parser.add_subparsers(dest="intake_action", required=True)
-    commands.add_parser(
+    form = commands.add_parser(
         "template", help="Export an empty evidence form for the first-boot recipe."
+    )
+    form.add_argument(
+        "--plan", type=Path, help="Use this local quality-plan JSON file."
+    )
+    sheet = commands.add_parser(
+        "worksheet", help="Print a blank offline HTML worksheet for a local plan."
+    )
+    sheet.add_argument(
+        "--plan", type=Path, required=True, help="Quality plan JSON file."
+    )
+    sheet.add_argument(
+        "--out", type=Path, help="New HTML file (default: standard output)."
     )
     for action, help_ in (
         ("evaluate", "Assess raw evidence without storing it."),
@@ -59,6 +72,14 @@ def configure(parser):
     ):
         sub = commands.add_parser(action, help=help_)
         sub.add_argument("capture", type=Path)
+        sub.add_argument(
+            "--plan", type=Path, help="Use this local quality-plan JSON file."
+        )
+        sub.add_argument(
+            "--evidence-root",
+            type=Path,
+            help="Directory containing plan evidence (defaults to the chosen plan's directory).",
+        )
         if action != "evaluate":
             sub.add_argument("--db", type=Path, required=True)
         if action == "retest":
@@ -76,7 +97,7 @@ def configure(parser):
         "history", help="List a unit's measurements in acquisition order."
     )
     sub.add_argument("serial")
-    sub.add_argument("--source", choices=["synthetic", "hardware"])
+    sub.add_argument("--source", choices=["synthetic", "hardware", "digital-design"])
     sub.add_argument("--db", type=Path, required=True)
     sub = commands.add_parser(
         "show", help="Export a saved raw capture, assessment and comparison."
@@ -88,7 +109,36 @@ def configure(parser):
 def execute(args):
     try:
         action = args.intake_action
+        plan_path = getattr(args, "plan", None)
+        evidence_root = getattr(args, "evidence_root", None)
+        if evidence_root is not None and plan_path is None:
+            raise ValueError("--evidence-root requires an explicit --plan.")
+        plan = None
+        if plan_path is not None:
+            plan = quality.validate_plan(read_input(plan_path))
+            if evidence_root is None:
+                evidence_root = plan_path.resolve().parent
+        if action == "worksheet":
+            from .quality_worksheet import render
+
+            worksheet = render(plan)
+            if args.out is None:
+                sys.stdout.write(worksheet)
+            else:
+                with args.out.open("x", encoding="utf-8") as output:
+                    output.write(worksheet)
+            return 0
         if action == "template":
+            if plan is not None:
+                print(
+                    json.dumps(
+                        quality.template(plan),
+                        ensure_ascii=False,
+                        indent=2,
+                        allow_nan=False,
+                    )
+                )
+                return 0
             from .inspection import (
                 INPUT_SCHEMA,
                 PROFILE,
@@ -138,16 +188,27 @@ def execute(args):
             obj = show(args.db, args.record_id)
         else:
             payload = read_input(args.capture)
-            obj = (
-                evaluate(payload)
-                if action == "evaluate"
-                else save(
+            if action == "evaluate":
+                if plan is None:
+                    if (
+                        isinstance(payload, dict)
+                        and payload.get("schema") == quality.INPUT_SCHEMA
+                    ):
+                        raise ValueError(
+                            "A quality capture requires an explicit --plan."
+                        )
+                    obj = evaluate(payload)
+                else:
+                    obj = quality.evaluate(plan, payload, evidence_root=evidence_root)
+            else:
+                obj = save(
                     args.db,
                     payload,
                     against=getattr(args, "against", None),
                     action_note=getattr(args, "action_note", None),
+                    plan=plan,
+                    evidence_root=evidence_root,
                 )
-            )
         print(json.dumps(obj, ensure_ascii=False, indent=2, allow_nan=False))
         if action in ("history", "show"):
             return 0

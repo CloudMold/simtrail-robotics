@@ -1,4 +1,4 @@
-# SimTrail Robotics｜机器鸭第一次上电，先拿一张体检单
+# SimTrail Robotics｜查出机器人哪里有问题，修完再测一次
 
 **装好机器鸭，右膝看起来是直的，编码器也真的读到零了吗？** 首启体检把关节、IMU 安装朝向和足底开关逐项核对，告诉你哪个部件异常、证据是什么、下一步查哪里，修完后再用同一套标准复测。
 
@@ -21,6 +21,16 @@ uv run --locked --python 3.11 simtrail serve
 ```
 
 打开 **http://127.0.0.1:8765/checkup/** 即可在本机评估采集文件。官网可查看公开演示；有兼容工位时，再使用只读位置采集及已配置的传感器接口。[采集程序](inspection-capture.md) · [保存体检与复测历史](first-boot-pilot.md)
+
+## 给自己的机器人建一个验收工位
+
+用一个合成样例体验修后复测。第一次检查，表盘最大偏差 **2.4°**，超过样例允许的 **2°**，旁边的开关正常。调整后再测一次，可以同时看到偏差是否恢复、开关是否仍然正常。换成自己的设备时，由你指定硬件版本、治具、验收范围和每一项的判据。
+
+```sh
+uv run --locked --python 3.11 simtrail serve --plan examples/private-station/plan.json --evidence-root examples/private-station/evidence --ledger .local-station/demo.sqlite3
+```
+
+打开 **http://127.0.0.1:8765/station/**，载入 `examples/private-station/before.json` 保存初检，再载入 `after.json` 保存复测。按设备编号可回看记录。缺少原始文件、样本不足、标准待定的项目会显示「无法判定」。图纸检查和实物验收各用自己的计划，所有私有文件都保存在本机。[工位操作](local-station.md) · [验收计划格式](quality-plan.md) · [复核打印件 STL](quality-mesh.md) · [从原始事件重算响应时间](quality-timing.md)
 
 ## 机器鸭盲诊室
 

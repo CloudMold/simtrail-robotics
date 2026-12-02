@@ -1,0 +1,13 @@
+{
+  "source": "synthetic",
+  "unit_id": "EXAMPLE-001",
+  "run_id": "after",
+  "readings": {
+    "dial_error_deg": [
+      0.0,
+      0.2,
+      0.1
+    ],
+    "switch_changed": true
+  }
+}

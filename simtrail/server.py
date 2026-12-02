@@ -1,12 +1,13 @@
 """Loopback-only studio server. GitHub Pages uses the static replay files."""
 
 import json
+import sqlite3
 import threading
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from importlib.util import find_spec
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 from .records import run_mission
 
@@ -40,13 +41,35 @@ class StudioHandler(SimpleHTTPRequestHandler):
     def do_GET(self):
         if not self.valid_host():
             return self.send_json(403, {"error": "Use the local studio address."})
-        if urlsplit(self.path).path == "/api/status":
+        url = urlsplit(self.path)
+        station = getattr(self.server, "station", None)
+        if url.path == "/api/station":
+            return self.send_json(200, station.describe() if station else {"configured": False})
+        if url.path in ("/api/station/history", "/api/station/record"):
+            if not station:
+                return self.send_json(409, {"error": "Start a local station with --plan."})
+            try:
+                query = parse_qs(url.query)
+                if url.path == "/api/station/record":
+                    return self.send_json(200, station.record(query.get("id", [""])[0]))
+                unit = query.get("unit", [""])[0]
+                return self.send_json(200, {"records": station.records(unit)})
+            except (ValueError, sqlite3.Error) as exc:
+                return self.send_json(422, {"error": str(exc)})
+        if station and url.path == "/" and not url.query:
+            self.send_response(302)
+            self.send_header("Location", "/station/")
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            return
+        if url.path == "/api/status":
             return self.send_json(200, {"robots": available_robots(), "mode": "local", "checkup": True})
         super().do_GET()
 
     def do_POST(self):
         path = urlsplit(self.path).path
-        if path not in ("/api/run", "/api/checkup/evaluate"):
+        custom = path in ("/api/station/evaluate", "/api/station/run", "/api/station/retest")
+        if not custom and path not in ("/api/run", "/api/checkup/evaluate"):
             return self.send_json(404, {"error": "Unknown endpoint."})
         origin = self.headers.get("Origin")
         if not self.valid_host() or (origin and origin != "http://" + self.headers["Host"]):
@@ -55,10 +78,16 @@ class StudioHandler(SimpleHTTPRequestHandler):
             return self.send_json(415, {"error": "Send a JSON object."})
         try:
             size = int(self.headers.get("Content-Length", "0"))
-            maximum = 2_000_000 if path == "/api/checkup/evaluate" else 4096
+            maximum = 4096 if path == "/api/run" else 2_000_000
             if not 1 <= size <= maximum:
                 return self.send_json(413, {"error": f"Request must contain 1–{maximum} bytes."})
             raw = self.rfile.read(size)
+            if custom:
+                from .intake import parse_input
+                station = getattr(self.server, "station", None)
+                if station is None:
+                    return self.send_json(409, {"error": "Start a local station with --plan."})
+                return self.send_json(200, station.inspect(path.rsplit("/", 1)[-1], parse_input(raw)))
             if path == "/api/checkup/evaluate":
                 from .inspection import evaluate
                 from .intake import parse_input
@@ -77,15 +106,16 @@ class StudioHandler(SimpleHTTPRequestHandler):
                 result = run_mission(**params)
             finally:
                 RUN_SLOT.release()
-        except (ValueError, TypeError, RecursionError) as exc:
+        except (ValueError, TypeError, sqlite3.Error, RecursionError) as exc:
             return self.send_json(422, {"error": str(exc)})
         except (RuntimeError, OSError) as exc:
             return self.send_json(503, {"error": str(exc)})
         return self.send_json(200, result)
 
 
-def serve(port):
+def serve(port, *, station=None):
     handler = partial(StudioHandler, directory=str(WEB))
     with ThreadingHTTPServer(("127.0.0.1", port), handler) as server:
+        server.station = station
         print(f"SimTrail studio: http://127.0.0.1:{server.server_port}", flush=True)
         server.serve_forever()

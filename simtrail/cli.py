@@ -22,6 +22,9 @@ def main(argv=None):
     check.add_argument("record", type=Path)
     studio = subs.add_parser("serve", help="Open the local studio and simulation API.")
     studio.add_argument("--port", type=int, default=8765)
+    studio.add_argument("--plan", type=Path, help="Load a private local acceptance plan.")
+    studio.add_argument("--evidence-root", type=Path, help="Verify attachments under this local directory.")
+    studio.add_argument("--ledger", type=Path, help="Enable explicit local archiving and repair retests.")
     suite = subs.add_parser("suite", help="Capture and compare navigation runs for a regression gate.")
     actions = suite.add_subparsers(dest="action", required=True)
     capture = actions.add_parser("capture", help="Freeze results from a case matrix or existing run JSON files.")
@@ -54,7 +57,8 @@ def main(argv=None):
             from .server import serve
             if not 1 <= args.port <= 65535:
                 raise ValueError("Port must be between 1 and 65535.")
-            serve(args.port)
+            from .station import Station
+            serve(args.port, station=Station.open(args.plan, args.evidence_root, args.ledger))
         elif args.command == "verify":
             if args.record.stat().st_size > 8_000_000:
                 raise ValueError("Run record exceeds 8 MB.")

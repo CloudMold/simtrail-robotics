@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>$profile · 现场采集工单 / Inspection worksheet</title>
+<style>
+@page { size: auto; margin: 12mm 14mm 13mm }
+* { box-sizing: border-box }
+body { margin: 20px auto; max-width: 185mm; padding: 0 12px; color: #181b20; background: white;
+  font: 10pt/1.4 system-ui, sans-serif; overflow-wrap: anywhere }
+h1 { font-size: 21pt; margin: 4pt 0 0 }
+h2 { font-size: 13pt; margin: 0 0 3pt }
+p { margin: 3pt 0 }
+.source { display: inline-block; font-weight: 700; border: 2px solid; padding: 2pt 6pt }
+code { font: 9pt ui-monospace, monospace; overflow-wrap: anywhere }
+.context { border-bottom: 1.6pt solid; padding: 6pt 0 }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14pt }
+.write { display: block; padding-top: 4pt; font-size: 9pt }
+.line { display: block; min-height: 6mm; border-bottom: .6pt solid #777 }
+.note { padding: 6pt 0 }
+article { border-top: 1.2pt solid; margin-top: 7pt; padding-top: 5pt; break-inside: avoid; page-break-inside: avoid }
+.trace { color: #393d43; font-size: 8pt }
+@media print { body { margin: 0; max-width: none; padding: 0 } }
+</style>
+</head>
+<body>
+<header>
+<strong class="source">$source</strong>
+<h1>现场采集工单 <small lang="en">Inspection worksheet</small></h1>
+<div class="context">
+  <p>机型 Profile · <strong>$profile</strong>　阶段 Stage · <strong>$stage</strong></p>
+  <p>计划指定硬件版本 Hardware revision · $hardware_revision　治具 Fixture · $fixture_id　版本 Revision · $fixture_revision</p>
+  <p>计划摘要 Plan SHA-256 · <code>$digest</code></p>
+</div>
+</header>
+<div class="pair">
+<span class="write">设备序列号 / 设计件编号 · Unit or design ID<i class="line"></i></span>
+<span class="write">本次采集编号 · Run ID<i class="line"></i></span>
+<span class="write">实际硬件或设计版本 · Observed revision<i class="line"></i></span>
+<span class="write">实际固件版本 · Firmware<i class="line"></i></span>
+<span class="write">实际治具编号与版本 · Fixture ID / revision<i class="line"></i></span>
+<span class="write">采集时间与时区 · Date, time and offset<i class="line"></i></span>
+<span class="write">操作员 · Operator<i class="line"></i></span>
+<span class="write">如为复测，前次记录编号 · Prior record ID for retest<i class="line"></i></span>
+</div>
+<p class="note">保留原始附件。手写和勾选仅作现场记录，须在工作台核验，实物放行另行审批。<br>
+<span lang="en">Keep original files. Verify these field notes at the station and obtain a separate release decision.</span></p>
+<main>$checks</main>
+</body>
+</html>

@@ -1,4 +1,4 @@
-# SimTrail Robotics · First power-on for a robot duck
+# SimTrail Robotics · Find the fault. Retest the repair.
 
 **Your robot duck is assembled. Is the right knee really at zero, is the IMU facing the right way, and do both foot switches respond?** SimTrail turns those three questions into a serial-numbered inspection card with expected readings, observed values, actions to try and a comparable retest.
 
@@ -15,6 +15,16 @@ uv run --locked --python 3.11 simtrail serve
 ```
 
 Open **http://127.0.0.1:8765/checkup/**. A compatible station can use a read-only position acquisition path and supply independently posed IMU and switch evidence. The public viewer contains synthetic sample units. [Read-only capture](docs/inspection-capture.md) · [Save, retest and review a batch](docs/first-boot-pilot.md)
+
+## Put your own robot on the bench
+
+A first inspection shows a dial **2.4° off center**. After adjustment, can you show that the dial recovered and the switch still works? Try both runs in the local station. Each finding links to the measured values, the selected rule and the archived run. This example has two fictional checks. Your own plan sets the applicable revision, fixture and limits.
+
+```sh
+uv run --locked --python 3.11 simtrail serve --plan examples/private-station/plan.json --evidence-root examples/private-station/evidence --ledger .local-station/demo.sqlite3
+```
+
+Open **http://127.0.0.1:8765/station/** and load `examples/private-station/before.json` for the initial inspection. Load `after.json` for the retest. Missing readings stay visible. Your private plans, traces and serial histories remain on the local workstation. [Station walkthrough](docs/local-station.md) · [Write a plan](docs/quality-plan.md) · [Audit a binary STL](docs/quality-mesh.md) · [Replay timing evidence](docs/quality-timing.md)
 
 ## Robot Duck Detective
 

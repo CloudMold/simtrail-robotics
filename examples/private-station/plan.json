@@ -1,0 +1,38 @@
+{
+  "schema": "simtrail.quality-plan/1",
+  "profile": "fictional-dial-demo",
+  "stage": "fixture-demo",
+  "hardware_revision": "demo-body-a",
+  "fixture_id": "desk-jig",
+  "fixture_revision": "demo-1",
+  "checks": [
+    {
+      "id": "dial.center",
+      "kind": "numeric",
+      "label": "Dial center error",
+      "source": "synthetic",
+      "basis": "Fictional fixture example for software verification.",
+      "unit": "deg",
+      "stat": "all",
+      "min_samples": 3,
+      "lower": {
+        "value": -2,
+        "inclusive": true
+      },
+      "upper": {
+        "value": 2,
+        "inclusive": true
+      },
+      "evidence_pointer": "/readings/dial_error_deg"
+    },
+    {
+      "id": "dial.switch",
+      "kind": "boolean",
+      "expected": true,
+      "label": "Switch changes state",
+      "source": "synthetic",
+      "basis": "Fictional bench contacts before and after pressing.",
+      "evidence_pointer": "/readings/switch_changed"
+    }
+  ]
+}

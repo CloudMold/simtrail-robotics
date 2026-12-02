@@ -1,0 +1,41 @@
+{
+  "schema": "simtrail.quality-capture/1",
+  "plan_sha256": "0c7fe9827f66a394586722086ab5bf3d70c4bb5d985e7463337ad143c0118b09",
+  "profile": "fictional-dial-demo",
+  "stage": "fixture-demo",
+  "hardware_revision": "demo-body-a",
+  "fixture_id": "desk-jig",
+  "fixture_revision": "demo-1",
+  "unit_id": "EXAMPLE-001",
+  "run_id": "after",
+  "firmware": "demo-fw",
+  "recorded_at": "2026-01-02T10:01:00Z",
+  "source": "synthetic",
+  "observations": {
+    "dial.center": {
+      "source": "synthetic",
+      "run_id": "after",
+      "evidence": {
+        "ref": "after.json",
+        "sha256": "956198ba6f4120a352c65216346b6bc01a07dc4bd2e69e0f0b6b14566a9a9a85"
+      },
+      "values": [
+        0.0,
+        0.2,
+        0.1
+      ],
+      "unit": "deg"
+    },
+    "dial.switch": {
+      "source": "synthetic",
+      "run_id": "after",
+      "evidence": {
+        "ref": "after.json",
+        "sha256": "956198ba6f4120a352c65216346b6bc01a07dc4bd2e69e0f0b6b14566a9a9a85"
+      },
+      "values": [
+        true
+      ]
+    }
+  }
+}

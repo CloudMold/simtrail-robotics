@@ -1,0 +1,92 @@
+"""Render a blank, printable field worksheet from a selected quality plan."""
+
+from html import escape
+from pathlib import Path
+from string import Template
+
+from .quality import _expected, plan_digest, validate_plan
+
+SOURCE_LABELS = {
+    "hardware": "实物测量 / Hardware",
+    "digital-design": "数字设计文件 / Digital design",
+    "synthetic": "合成示例 / Synthetic",
+}
+STAT_LABELS = {
+    "all": "每个样本 / every sample",
+    "min": "最小值 / minimum",
+    "max": "最大值 / maximum",
+    "mean": "算术平均值 / arithmetic mean",
+    "p90": "第 90 百分位（最近秩）/ nearest-rank p90",
+    "p95": "第 95 百分位（最近秩）/ nearest-rank p95",
+}
+
+
+def _check(rule, number, trace):
+    title = f"<h2>{number}. {escape(rule['label'])}</h2>"
+    parts = [
+        "<article>",
+        title,
+        f"<p class='trace'><code>{escape(rule['id'])}</code> · {trace}</p>",
+        f"<p>依据 Basis · {escape(rule['basis'])}</p>",
+    ]
+    if rule["kind"] == "unresolved":
+        parts += [
+            "<p><strong>判据待定 / Unresolved criterion</strong> · INCONCLUSIVE</p>",
+            "<p>先明确判据，再由负责人修订计划。Record the open decision and issue a revised plan.</p>",
+            "<span class='write'>待确认事项与负责人 · Open question / owner<i class='line'></i></span>",
+        ]
+    else:
+        statistic = (
+            STAT_LABELS[rule["stat"]]
+            if rule["kind"] == "numeric"
+            else "所有样本均符合期望 / every sample equals the expected value"
+        )
+        parts += [
+            f"<p>判据 Criterion · <strong>{escape(_expected(rule))}</strong></p>",
+            f"<p>统计 Statistic · {statistic}　最少样本 Minimum samples · {rule.get('min_samples', 1)}</p>",
+        ]
+        if "evidence_pointer" in rule:
+            parts.append(
+                f"<p>附件字段 JSON pointer · <code>{escape(rule['evidence_pointer'])}</code></p>"
+            )
+        if "evidence_schema" in rule:
+            parts.append(
+                f"<p>附件格式 Schema · <code>{escape(rule['evidence_schema'])}</code></p>"
+            )
+        if "observation_ms" in rule:
+            parts.append(
+                f"<p>观察窗口 Observation window · {rule['observation_ms']} ms</p>"
+            )
+        parts += [
+            "<span class='write'>原始读数（按采集顺序，可另附表）· Raw readings in acquisition order<i class='line'></i></span>",
+            "<span class='write'>原始附件相对路径 / 标识 · Attachment path or reference<i class='line'></i></span>",
+            "<span class='write'>操作员记录（含异常）· Operator notes<i class='line'></i></span>",
+        ]
+    parts.append("</article>")
+    return "\n".join(parts)
+
+
+def render(plan):
+    plan = validate_plan(plan)
+    digest = plan_digest(plan)
+    source = SOURCE_LABELS[plan["checks"][0]["source"]]
+    trace = f"{source} · {escape(plan['stage'])} · <code>{digest[:12]}</code>"
+    checks = "\n".join(
+        _check(rule, i, trace) for i, rule in enumerate(plan["checks"], 1)
+    )
+    layout = Path(__file__).with_name("templates") / "worksheet.html"
+    return Template(layout.read_text(encoding="utf-8")).substitute(
+        **{
+            k: escape(plan[k])
+            for k in (
+                "profile",
+                "stage",
+                "hardware_revision",
+                "fixture_id",
+                "fixture_revision",
+            )
+        },
+        checks=checks,
+        source=source,
+        digest=digest,
+    )

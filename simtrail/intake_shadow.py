@@ -46,6 +46,10 @@ def summarize(db, reference):
                 "Expected the serial, record ID and independent inspection reference ID."
             )
         record = show(db, entry["record_id"])
+        if record["source"] not in ("hardware", "synthetic"):
+            raise ValueError(
+                "A factory reference requires hardware or explicitly synthetic inspection records."
+            )
         serial = record["unit_id"]
         if record["kind"] != "initial" or serial != entry["unit_id"] or serial in seen:
             raise ValueError(

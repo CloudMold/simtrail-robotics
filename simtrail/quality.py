@@ -1,0 +1,454 @@
+"""Evaluate a locally supplied, non-executable, single-stage acceptance plan."""
+
+import math
+import re
+from copy import deepcopy
+from statistics import fmean
+
+from .inspection import _aware_time, _digest
+from .quality_evidence import valid_pointer, verify_evidence
+
+PLAN_SCHEMA = "simtrail.quality-plan/1"
+INPUT_SCHEMA = "simtrail.quality-capture/1"
+REPORT_SCHEMA = "simtrail.quality-report/1"
+RULE_VERSION = "quality/1.0"
+SOURCES = ("hardware", "digital-design", "synthetic")
+IDENTITY = ("profile", "hardware_revision", "fixture_id", "fixture_revision", "stage")
+RUN_IDENTITY = ("unit_id", "run_id", "firmware")
+STATS = ("all", "min", "max", "mean", "p90", "p95")
+STATUSES = ("PASS", "FAIL", "INCONCLUSIVE")
+
+
+def _text(value):
+    return (
+        isinstance(value, str)
+        and value == value.strip()
+        and 0 < len(value) <= 1024
+        and value.isprintable()
+    )
+
+
+def _number(value):
+    # Reject booleans, nonfinite JSON extensions and integers too large for numerical aggregation.
+    return type(value) in (int, float) and abs(value) <= 1e100 and math.isfinite(value)
+
+
+def _exact_keys(value, required, optional=()):
+    return isinstance(value, dict) and set(required) <= value.keys() <= set(
+        required
+    ) | set(optional)
+
+
+def _validate_rule(rule):
+    common = {"id", "kind", "label", "source", "basis"}
+    if not isinstance(rule, dict) or not common <= rule.keys():
+        raise ValueError("Each check needs id, kind, label, source and basis.")
+    ident = rule["id"]
+    if not isinstance(ident, str) or not re.fullmatch(
+        r"[A-Za-z0-9][A-Za-z0-9._-]{0,95}", ident
+    ):
+        raise ValueError("Invalid quality check ID.")
+    if rule["source"] not in SOURCES or not all(
+        _text(rule[k]) for k in ("basis", "label")
+    ):
+        raise ValueError(
+            f"{ident}: specify the required source, label and acceptance basis."
+        )
+    if ident.casefold() == "capture.validation":
+        raise ValueError("The capture.validation ID is reserved.")
+    if "evidence_pointer" in rule:
+        if not valid_pointer(rule["evidence_pointer"]):
+            raise ValueError(f"{ident}: invalid evidence JSON pointer.")
+        common = common | {"evidence_pointer"}
+    kind = rule["kind"]
+    if "evidence_schema" in rule:
+        if (
+            rule["evidence_schema"] != "simtrail.timing-summary/1"
+            or rule["source"] == "digital-design"
+            or not (
+                (
+                    kind == "numeric"
+                    and rule.get("evidence_pointer") == "/values"
+                    and rule.get("unit") == "ms"
+                )
+                or (
+                    kind == "boolean"
+                    and rule.get("evidence_pointer") == "/responded_by_deadline"
+                )
+            )
+        ):
+            raise ValueError(
+                f"{ident}: timing evidence requires the full latency or response series."
+            )
+        if "observation_ms" in rule or kind == "boolean":
+            deadline = rule.get("observation_ms")
+            if type(deadline) is not int or not 0 < deadline < 2**63:
+                raise ValueError(
+                    f"{ident}: timing response requires a positive observation_ms window."
+                )
+            common = common | {"observation_ms"}
+        common = common | {"evidence_schema"}
+    if kind == "unresolved":
+        if not _exact_keys(rule, common) or "evidence_pointer" in rule:
+            raise ValueError(
+                f"{ident}: unresolved requirements cannot carry acceptance limits."
+            )
+        return
+    if kind == "boolean":
+        if (
+            not _exact_keys(rule, common | {"expected"}, {"min_samples"})
+            or type(rule["expected"]) is not bool
+        ):
+            raise ValueError(f"{ident}: expected must be a boolean.")
+    elif kind == "numeric":
+        if not _exact_keys(
+            rule, common | {"unit", "stat", "min_samples"}, {"lower", "upper"}
+        ):
+            raise ValueError(f"{ident}: invalid numeric rule fields.")
+        if not _text(rule["unit"]) or rule["stat"] not in STATS:
+            raise ValueError(f"{ident}: invalid unit or aggregation statistic.")
+        bounds = [rule[k] for k in ("lower", "upper") if k in rule]
+        if not bounds or not all(
+            _exact_keys(b, {"value", "inclusive"})
+            and _number(b["value"])
+            and type(b["inclusive"]) is bool
+            for b in bounds
+        ):
+            raise ValueError(
+                f"{ident}: supply at least one finite bound with explicit inclusivity."
+            )
+        if len(bounds) == 2:
+            lo, hi = bounds
+            if lo["value"] > hi["value"] or (
+                lo["value"] == hi["value"] and not (lo["inclusive"] and hi["inclusive"])
+            ):
+                raise ValueError(f"{ident}: empty acceptance interval.")
+    else:
+        raise ValueError(f"{ident}: unsupported check kind.")
+    count = rule.get("min_samples", 1)
+    if type(count) is not int or not 1 <= count <= 100000:
+        raise ValueError(
+            f"{ident}: min_samples must be a positive integer no greater than 100000."
+        )
+
+
+def validate_plan(plan):
+    """Validate a complete local declaration. Every listed check is required."""
+    if (
+        not _exact_keys(plan, {"schema", *IDENTITY, "checks"})
+        or plan["schema"] != PLAN_SCHEMA
+    ):
+        raise ValueError("Unsupported quality plan or invalid top-level fields.")
+    if not all(_text(plan[k]) for k in IDENTITY):
+        raise ValueError(
+            "Plan requires explicit profile, hardware/fixture revisions, fixture ID and stage."
+        )
+    checks = plan["checks"]
+    if not isinstance(checks, list) or not 1 <= len(checks) <= 1024:
+        raise ValueError("A quality plan must contain 1 to 1024 required checks.")
+    seen = set()
+    for rule in checks:
+        _validate_rule(rule)
+        ident = rule["id"].casefold()
+        if ident in seen:
+            raise ValueError(f"Duplicate quality check ID: {rule['id']}")
+        seen.add(ident)
+    if len({r["source"] for r in checks}) != 1:
+        raise ValueError(
+            "Each stage must use one evidence source. Split digital, hardware and synthetic plans."
+        )
+    return deepcopy(plan)
+
+
+def plan_digest(plan):
+    return _digest(validate_plan(plan))
+
+
+def template(plan):
+    plan = validate_plan(plan)
+    observations = {}
+    source = plan["checks"][0]["source"]
+    for rule in plan["checks"]:
+        if rule["kind"] == "unresolved":
+            continue
+        observations[rule["id"]] = {
+            "source": source,
+            "run_id": None,
+            "evidence": {"ref": None, "sha256": None},
+            "values": [],
+        }
+        if rule["kind"] == "numeric":
+            observations[rule["id"]]["unit"] = rule["unit"]
+    return {
+        "schema": INPUT_SCHEMA,
+        **{k: plan[k] for k in IDENTITY},
+        "plan_sha256": _digest(plan),
+        **dict.fromkeys(RUN_IDENTITY),
+        "recorded_at": None,
+        "source": source,
+        "observations": observations,
+    }
+
+
+def _expected(rule):
+    if rule["kind"] == "unresolved":
+        return "Acceptance criterion unresolved"
+    if rule["kind"] == "boolean":
+        return str(rule["expected"])
+    bounds = []
+    if "lower" in rule:
+        b = rule["lower"]
+        bounds.append(f"{'≥' if b['inclusive'] else '>'} {b['value']}")
+    if "upper" in rule:
+        b = rule["upper"]
+        bounds.append(f"{'≤' if b['inclusive'] else '<'} {b['value']}")
+    return f"{rule['stat']} {', '.join(bounds)} {rule['unit']}"
+
+
+def _within(v, rule):
+    if "lower" in rule:
+        lo = rule["lower"]
+        if v < lo["value"] or (v == lo["value"] and not lo["inclusive"]):
+            return False
+    if "upper" in rule:
+        hi = rule["upper"]
+        if v > hi["value"] or (v == hi["value"] and not hi["inclusive"]):
+            return False
+    return True
+
+
+def _check(rule, obs, run_id, attachment):
+    provenance = "operator_reported"
+    if (
+        attachment
+        and attachment.get("status") == "VERIFIED"
+        and "evidence_pointer" in rule
+    ):
+        provenance = "matched_attachment_json"
+
+    def row(status, code, reason, measured=None):
+        return {
+            "id": rule["id"],
+            "label": rule["label"],
+            "category": rule["kind"],
+            "status": status,
+            "code": code,
+            "reason": reason,
+            "expected": _expected(rule),
+            "measured": measured,
+            "basis": rule["basis"],
+            "source": rule["source"],
+            "value_provenance": provenance,
+            "evidence": attachment or {},
+        }
+
+    if rule["kind"] == "unresolved":
+        return row(
+            "INCONCLUSIVE",
+            "criterion_unresolved",
+            "Approve a criterion and issue a new plan revision.",
+        )
+    required = {"source", "run_id", "evidence", "values"}
+    if rule["kind"] == "numeric":
+        required.add("unit")
+    if not _exact_keys(obs, required) or not _exact_keys(
+        obs["evidence"], {"ref", "sha256"}
+    ):
+        return row(
+            "INCONCLUSIVE",
+            "missing_or_invalid_observation",
+            "Provide a complete observation for this check.",
+        )
+    if obs["source"] != rule["source"] or obs["run_id"] != run_id:
+        return row(
+            "INCONCLUSIVE",
+            "observation_identity",
+            "Evidence source or acquisition run differs.",
+        )
+    if rule["kind"] == "numeric" and obs["unit"] != rule["unit"]:
+        return row(
+            "INCONCLUSIVE", "unit_mismatch", "The unit must match the plan exactly."
+        )
+    if not attachment or attachment.get("status") != "VERIFIED":
+        return row(
+            "INCONCLUSIVE",
+            "unverified_artifact",
+            "Supply the original evidence and verify its digest.",
+        )
+    values = obs["values"]
+    if (
+        not isinstance(values, list)
+        or not rule.get("min_samples", 1) <= len(values) <= 100000
+    ):
+        return row(
+            "INCONCLUSIVE", "sample_count", "Insufficient or excessive sample count."
+        )
+    if rule["kind"] == "boolean":
+        if not all(type(v) is bool for v in values):
+            return row(
+                "INCONCLUSIVE", "invalid_value", "Expected boolean observations."
+            )
+        passed = all(v == rule["expected"] for v in values)
+        measured = {
+            "samples": len(values),
+            "true": sum(values),
+            "false": len(values) - sum(values),
+        }
+    else:
+        if not all(_number(v) for v in values):
+            return row(
+                "INCONCLUSIVE", "invalid_value", "Expected finite numeric measurements."
+            )
+        stat = rule["stat"]
+        if stat == "all":
+            measured = {
+                "samples": len(values),
+                "min": min(values),
+                "max": max(values),
+                "unit": rule["unit"],
+            }
+            passed = all(_within(v, rule) for v in values)
+        else:
+            if stat in ("p90", "p95"):
+                rank = (int(stat[1:]) * len(values) + 99) // 100
+                value = sorted(values)[rank - 1]
+            else:
+                value = {"min": min, "max": max, "mean": fmean}[stat](values)
+            measured = {
+                "samples": len(values),
+                "stat": stat,
+                "value": value,
+                "unit": rule["unit"],
+            }
+            passed = _within(value, rule)
+    return row(
+        "PASS" if passed else "FAIL",
+        "within_rule" if passed else "outside_rule",
+        "Observed values satisfy the criterion."
+        if passed
+        else "Observed values violate the criterion.",
+        measured,
+    )
+
+
+def evaluate(plan, capture, *, evidence_root=None):
+    """Evaluate all requirements against one evidence acquisition, without operating hardware."""
+    plan = validate_plan(plan)
+    digest = _digest(plan)
+    data = capture if isinstance(capture, dict) else {}
+    report = {
+        k: data.get(k) if _text(data.get(k)) else None
+        for k in (*IDENTITY, *RUN_IDENTITY, "source", "recorded_at")
+    }
+    try:
+        input_digest = _digest(capture)
+    except (TypeError, ValueError, OverflowError, RecursionError):
+        input_digest = None
+    report.update(
+        schema=REPORT_SCHEMA,
+        disposition="shadow_only",
+        recipe_sha256=digest,
+        input_sha256=input_digest,
+        rule_version=RULE_VERSION,
+    )
+    allowed = {
+        "schema",
+        *IDENTITY,
+        *RUN_IDENTITY,
+        "recorded_at",
+        "source",
+        "plan_sha256",
+        "observations",
+    }
+    source = plan["checks"][0]["source"]
+    rows = []
+
+    def block(code, reason):
+        rows.append(
+            {
+                "id": "capture.validation",
+                "label": "Acquisition identity",
+                "category": "capture",
+                "status": "INCONCLUSIVE",
+                "code": code,
+                "reason": reason,
+                "measured": None,
+                "expected": "Compatible local plan and identified evidence run.",
+                "evidence": {},
+            }
+        )
+
+    if (
+        not _exact_keys(data, allowed)
+        or input_digest is None
+        or data["schema"] != INPUT_SCHEMA
+        or data["plan_sha256"] != digest
+        or any(data[k] != plan[k] for k in IDENTITY)
+        or not all(_text(data[k]) for k in RUN_IDENTITY)
+        or not _aware_time(data["recorded_at"])
+        or data["source"] != source
+        or not isinstance(data["observations"], dict)
+    ):
+        block(
+            "capture_identity",
+            "Acquisition schema, revision, source, run or plan digest is invalid.",
+        )
+        # Show the operator what is pending without reading observations from
+        # a capture that cannot be associated with this unit and plan.
+        for rule in plan["checks"]:
+            pending = _check(rule, None, None, None)
+            if rule["kind"] != "unresolved":
+                pending.update(
+                    code="awaiting_identified_capture",
+                    reason="This check requires an identified capture for the selected plan.",
+                )
+            rows.append(pending)
+    else:
+        observations = data["observations"]
+        rule_ids = {r["id"] for r in plan["checks"]}
+        if extra := set(observations) - rule_ids:
+            block(
+                "unexpected_observations",
+                f"Unrecognized observation IDs: {', '.join(sorted(map(str, extra)))}",
+            )
+        pointers = {
+            r["id"]: r["evidence_pointer"]
+            for r in plan["checks"]
+            if "evidence_pointer" in r
+        }
+        declared = {
+            r["id"]: observations[r["id"]]
+            for r in plan["checks"]
+            if r["kind"] != "unresolved" and r["id"] in observations
+        }
+        schemas = {
+            r["id"]: r["evidence_schema"]
+            for r in plan["checks"]
+            if "evidence_schema" in r
+        }
+        attachments = verify_evidence(
+            {**capture, "observations": declared},
+            evidence_root,
+            pointers=pointers,
+            schemas=schemas,
+            deadlines={
+                r["id"]: r["observation_ms"]
+                for r in plan["checks"]
+                if "observation_ms" in r
+            },
+        )
+        rows.extend(
+            _check(
+                r, observations.get(r["id"]), data["run_id"], attachments.get(r["id"])
+            )
+            for r in plan["checks"]
+        )
+    counts = {
+        status: sum(row["status"] == status for row in rows) for status in STATUSES
+    }
+    report.update(
+        checks=rows,
+        counts=counts,
+        status=next((s for s in ("FAIL", "INCONCLUSIVE") if counts[s]), "PASS"),
+    )
+    return report

@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import sqlite3
 
+from . import quality
 from .inspection import evaluate, recipe
 
 SCHEMA = "simtrail.inspection-record/1"
@@ -141,6 +142,19 @@ def history(db_path, unit_id, source=None):
                     )
                 }
                 | {"status": record["report"]["status"]}
+                | (
+                    {
+                        k: record["identity"][k]
+                        for k in (
+                            "stage",
+                            "profile",
+                            "hardware_revision",
+                            "recipe_sha256",
+                        )
+                    }
+                    if "stage" in record["identity"]
+                    else {}
+                )
             )
         return result
 
@@ -168,20 +182,42 @@ def _comparison(prior, report):
     }
 
 
-def save(db_path, capture, *, against=None, action_note=None):
+def save(
+    db_path, capture, *, against=None, action_note=None, plan=None, evidence_root=None
+):
     """Archive once per (unit, source, run); reject conflicting reuse. Retests require a compatible prior."""
-    report = evaluate(capture)
+    if not isinstance(capture, dict):
+        raise ValueError("Capture must be a JSON object.")
+    if plan is None:
+        if capture.get("schema") == quality.INPUT_SCHEMA:
+            raise ValueError("A quality capture requires an explicit plan (--plan).")
+        if evidence_root is not None:
+            raise ValueError("An evidence root requires an explicit plan.")
+        report = evaluate(capture)
+        recipe_snapshot = recipe()
+        sources = ("synthetic", "hardware")
+    else:
+        recipe_snapshot = quality.validate_plan(plan)
+        if (
+            capture.get("schema") != quality.INPUT_SCHEMA
+            or capture.get("source") != recipe_snapshot["checks"][0]["source"]
+            or capture.get("plan_sha256") != _sha(recipe_snapshot)
+            or any(capture.get(k) != recipe_snapshot[k] for k in quality.IDENTITY)
+        ):
+            raise ValueError(
+                "Capture schema, source, plan digest, stage or hardware/fixture revision differs from the selected plan."
+            )
+        report = quality.evaluate(recipe_snapshot, capture, evidence_root=evidence_root)
+        sources = quality.SOURCES
     if action_note is not None:
         if against is None:
             raise ValueError("An action note belongs to a retest.")
         _label(action_note, "action_note")
-    if not isinstance(capture, dict):
-        raise ValueError("Capture must be a JSON object.")
     identity = {
         k: _label(capture.get(k), k)
         for k in ("unit_id", "source", "profile", "firmware", "fixture_id")
     }
-    if identity["source"] not in {"synthetic", "hardware"}:
+    if identity["source"] not in sources:
         raise ValueError("Unsupported evidence source.")
     for key in ("hardware_revision", "fixture_revision"):
         identity[key] = _label(capture[key], key) if key in capture else None
@@ -201,6 +237,8 @@ def save(db_path, capture, *, against=None, action_note=None):
     identity.update(
         {k: _label(report.get(k), k) for k in ("recipe_sha256", "rule_version")}
     )
+    if plan is not None:
+        identity["stage"] = _label(capture.get("stage"), "stage")
     run_id = _label(capture.get("run_id"), "run_id")
     captured_at = _utc(capture.get("recorded_at"))
     unit, source = identity["unit_id"], identity["source"]
@@ -231,6 +269,13 @@ def save(db_path, capture, *, against=None, action_note=None):
                 same_link
                 and old.get("action_note") == action_note
                 and _dump(old["capture"]) == _dump(capture)
+                and (
+                    plan is None
+                    and "stage" not in old["identity"]
+                    or plan is not None
+                    and old["identity"] == identity
+                    and old["report"] == report
+                )
             ):
                 return old
             raise ValueError(
@@ -238,15 +283,25 @@ def save(db_path, capture, *, against=None, action_note=None):
             )
         parent = None
         if against is not None:
-            row = db.execute(
+            # Different stages can be in progress independently. Within one
+            # stage, a new device/fixture revision requires a new baseline.
+            rows = db.execute(
                 """SELECT record_id,envelope FROM inspections WHERE unit_id=? AND source=?
-                                ORDER BY captured_at DESC,rowid DESC LIMIT 1""",
+                   ORDER BY captured_at DESC,rowid DESC""",
                 (unit, source),
-            ).fetchone()
-            if against == "latest":
-                parent = _unpack(row)
-            else:
-                parent = _show(db, against)
+            )
+            latest = None
+            for row in rows:
+                candidate = _unpack(row)
+                prior = candidate["identity"]
+                if prior.get("stage") == identity.get("stage") and (
+                    plan is None or prior["profile"] == identity["profile"]
+                ):
+                    latest = candidate
+                    break
+            parent = latest if against == "latest" else _show(db, against)
+            if parent is None:
+                raise ValueError("Inspection record not found.")
             mismatch = [
                 field
                 for field in identity
@@ -256,7 +311,7 @@ def save(db_path, capture, *, against=None, action_note=None):
                 raise ValueError(
                     f"Incompatible retest ({', '.join(mismatch)}); capture a new baseline."
                 )
-            if row is None or row[0] != parent["record_id"]:
+            if latest is None or latest["record_id"] != parent["record_id"]:
                 raise ValueError(
                     "Retest parent is no longer the latest inspection for this unit and source."
                 )
@@ -271,7 +326,7 @@ def save(db_path, capture, *, against=None, action_note=None):
             "source": source,
             "run_id": run_id,
             "identity": identity,
-            "recipe": recipe(),
+            "recipe": recipe_snapshot,
             "action_note": action_note,
             "captured_at": captured_at,
             "saved_at": datetime.now(timezone.utc).isoformat(),
